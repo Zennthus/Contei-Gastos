@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#181b22" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Contei-Gastos">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <title>Contei-Gastos</title>
+  <meta name="description" content="Seus gastos, notas e garantias num só lugar.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Contei-Gastos">
+  <meta property="og:title" content="Contei-Gastos">
+  <meta property="og:description" content="Seus gastos, notas e garantias num só lugar.">
+  <meta property="og:url" content="https://contei-gastos.com.br/">
+  <meta property="og:image" content="https://contei-gastos.com.br/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://contei-gastos.com.br/og-image.png">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f5f7fb; --card: #ffffff; --texto: #111827; --suave: #6b7280; --borda: #e5e7eb;
+      --primaria: #4f46e5; --primaria-h: #4338ca;
+      --ok: #16a34a; --alerta: #f59e0b; --perigo: #dc2626;
+      --sombra: 0 1px 3px rgba(0,0,0,.08);
+      /* Tela de login por cima do app: ajuste aqui o desfoque (maior = mais embaçado) e o escurecimento do fundo */
+      --login-blur: 3px; --login-veu: rgba(15, 23, 42, .28);
+      --link: #4f46e5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1115; --card: #181b22; --texto: #e5e7eb; --suave: #9aa3b2; --borda: #2a2f3a;
+        --sombra: none;
+        --login-veu: rgba(0, 0, 0, .38);
+        --link: #a5b4fc;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--texto); }
+    .oculto { display: none !important; }
+    .copy { margin: 18px 0 0; text-align: center; font-size: .7rem; line-height: 1.4; color: var(--suave); opacity: .75; }
+    button { font: inherit; cursor: pointer; }
+    input, select, textarea {
+      font: inherit; color: inherit; background: var(--card);
+      border: 1px solid var(--borda); border-radius: 10px; padding: 10px 12px; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid var(--primaria); outline-offset: -1px; }
+    input[type=checkbox] { width: auto; }
+
+    .btn { background: var(--primaria); color: #fff; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 600; }
+    .btn:hover { background: var(--primaria-h); }
+    .btn:disabled { opacity: .6; cursor: wait; }
+    .btn.sec { background: transparent; color: var(--texto); border: 1px solid var(--borda); }
+    .btn.sec:hover { background: var(--borda); }
+    .btn.peq { padding: 6px 10px; font-size: .85rem; }
+    .btn.perigo { background: var(--perigo); }
+    .btn.perigo:hover { background: #b91c1c; }
+    .btn.nota { background: #0f766e; }
+    .btn.nota:hover { background: #115e59; }
+    .btn.cheio { width: 100%; margin-bottom: 14px; padding: 12px 16px; }
+
+    .card { background: var(--card); border-radius: 14px; padding: 18px; box-shadow: var(--sombra); border: 1px solid var(--borda); }
+    .card h2 { margin: 0 0 14px; font-size: 1.05rem; }
+
+    /* Login */
+    .login {
+      position: fixed; inset: 0; z-index: 1000; display: flex; padding: 20px; overflow-y: auto;
+      background: var(--login-veu);
+      -webkit-backdrop-filter: blur(var(--login-blur)); backdrop-filter: blur(var(--login-blur));
+    }
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .login { background: rgba(15, 23, 42, .6); }
+    }
+    .login .card {
+      position: relative; margin: auto; width: 100%; max-width: 380px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.28); animation: login-entra .18s ease-out;
+    }
+    @keyframes login-entra { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .login .card { animation: none; } }
+    .login-fechar {
+      position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; padding: 0;
+      border: none; border-radius: 8px; background: transparent; color: var(--suave); font-size: 1.6rem; line-height: 1;
+    }
+    .login-fechar:hover { background: var(--borda); }
+    .login h1 { margin: 0 0 4px; padding-right: 32px; }
+    /* Sem login: o app aparece vazio, só com o botão Entrar no topo */
+    .link-sugestao { opacity: .55; font-size: .92em; }
+    .link-termos, .link-sugestao, .link-btn { background: none; border: none; padding: 0; color: var(--link); text-decoration: underline; font: inherit; cursor: pointer; }
+    .link-btn { justify-self: center; padding: 6px; font-size: .88rem; }
+    .aviso-privado { margin: 0; padding: 10px 12px; border-radius: 10px; background: rgba(22,163,74,.13); color: var(--ok); font-size: .9rem; font-weight: 600; }
+    .nota-campo { margin: 6px 0 0; font-size: .8rem; color: var(--suave); }
+    .aceite { display: flex; align-items: flex-start; gap: 8px; font-size: .88rem; line-height: 1.4; cursor: pointer; }
+    .aceite input { flex: none; width: 18px; height: 18px; min-height: 0; padding: 0; margin: 1px 0 0; accent-color: var(--primaria); }
+    #msg.ok { color: var(--ok); }
+    .msg-sug { min-height: 1.2em; margin: 8px 0 0; font-size: .9rem; color: var(--perigo); }
+    .msg-sug.ok { color: var(--ok); }
+    .bot-campo { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+    #sug-texto { resize: vertical; min-height: 110px; }
+    .termos-texto { max-height: 52vh; max-height: 52dvh; overflow-y: auto; padding-right: 6px; font-size: .9rem; line-height: 1.55; }
+    .termos-texto h3 { margin: 14px 0 4px; font-size: .95rem; }
+    .termos-texto h3:first-child { margin-top: 0; }
+    .termos-texto p { margin: 0 0 6px; color: var(--suave); }
+    body:not(.logado) .topo-dir > :not(#btn-entrar) { display: none !important; }
+    body.logado #btn-entrar { display: none; }
+    body.auth-pendente .topo-dir { visibility: hidden; }
+    .login p.sub { margin: 0 0 18px; color: var(--suave); }
+    .login form { display: grid; gap: 10px; }
+    .linha-botoes { display: flex; gap: 10px; }
+    .linha-botoes .btn { flex: 1; }
+    #msg { color: var(--perigo); min-height: 1.2em; margin: 10px 0 0; font-size: .9rem; }
+
+    /* Topo e abas */
+    .topo { position: sticky; top: 0; z-index: 5; background: var(--card); border-bottom: 1px solid var(--borda); padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .logo { font-weight: 800; font-size: 1.15rem; }
+    .topo-dir { display: flex; align-items: center; gap: 10px; color: var(--suave); font-size: .85rem; }
+    main { max-width: 860px; margin: 0 auto; padding: 20px 16px 50px; }
+    .abas { display: flex; gap: 6px; background: var(--card); padding: 6px; border-radius: 12px; border: 1px solid var(--borda); margin-bottom: 16px; }
+    .abas button { flex: 1; border: none; background: transparent; color: var(--suave); padding: 10px 4px; border-radius: 8px; font-weight: 600; }
+    .abas button.ativa { background: var(--primaria); color: #fff; }
+
+    .barra-mes { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 16px; }
+    .barra-mes strong { min-width: 170px; text-align: center; }
+    .barra-mes button { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--borda); background: var(--card); color: var(--texto); font-size: 1.2rem; }
+
+    /* Resumo */
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .mini { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 16px; box-shadow: var(--sombra); }
+    .mini span { display: block; color: var(--suave); font-size: .8rem; margin-bottom: 6px; }
+    .mini strong { font-size: 1.35rem; }
+    .mini small { display: block; margin-top: 4px; color: var(--suave); font-size: .78rem; }
+    .barra-linha { margin-bottom: 14px; }
+    .barra-linha .topo-barra { display: flex; justify-content: space-between; font-size: .9rem; margin-bottom: 6px; gap: 8px; }
+    .barra-linha .rotulo { display: flex; align-items: center; gap: 8px; }
+    .trilho { height: 10px; background: var(--borda); border-radius: 99px; overflow: hidden; }
+    .preenchimento { height: 100%; border-radius: 99px; }
+    .vazio { color: var(--suave); text-align: center; padding: 24px 0; }
+
+    /* Comparar */
+    .comp-selects { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end; }
+    .comp-vs { color: var(--suave); padding-bottom: 12px; font-size: .9rem; }
+    .comp-frase { margin-bottom: 16px; font-size: 1.02rem; line-height: 1.5; }
+    .comp-barra { display: grid; grid-template-columns: 64px 1fr 100px; gap: 8px; align-items: center; margin-top: 6px; font-size: .8rem; color: var(--suave); }
+    .comp-val { text-align: right; color: var(--texto); }
+
+    /* Listas */
+    .filtros { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .total-bar { margin-bottom: 12px; padding: 14px 18px; }
+    .total-bar strong { font-size: 1.2rem; }
+    ul.lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+    .item { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; box-shadow: var(--sombra); }
+    .ponto { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .item-info { flex: 1; min-width: 0; }
+    .item-info strong { display: block; overflow-wrap: anywhere; }
+    .item-info small { display: block; color: var(--suave); margin-top: 3px; overflow-wrap: anywhere; }
+    .selo { display: inline-block; margin-top: 6px; font-size: .72rem; background: var(--borda); border-radius: 99px; padding: 2px 8px; color: var(--suave); }
+    .item-dir { text-align: right; flex-shrink: 0; }
+    .valor { display: block; font-weight: 700; margin-bottom: 8px; }
+    .acoes { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+    .item.g-ok { border-left: 6px solid var(--ok); }
+    .item.g-alerta { border-left: 6px solid var(--alerta); }
+    .item.g-vencida { border-left: 6px solid var(--perigo); opacity: .8; }
+
+    .anuncio { margin-top: 18px; min-height: 90px; text-align: center; }
+
+    /* Baixar o app */
+    .caixa-baixar { margin-top: 16px; text-align: center; }
+    .caixa-baixar p { margin: 0 0 10px; color: var(--suave); font-size: .9rem; }
+    #dlg-baixar { overflow: auto; }
+    .baixar-corpo { padding: 20px 20px calc(22px + env(safe-area-inset-bottom, 0px)); }
+    .baixar-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .baixar-topo h2 { margin: 0; font-size: 1.15rem; }
+    .baixar-abas { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 12px; border: 1px solid var(--borda); margin-bottom: 16px; }
+    .baixar-abas button { flex: 1; border: none; background: transparent; color: var(--suave); padding: 10px 4px; border-radius: 8px; font-weight: 600; min-height: 44px; }
+    .baixar-abas button.ativa { background: var(--primaria); color: #fff; }
+    .passos { list-style: none; counter-reset: p; margin: 0; padding: 0; display: grid; gap: 22px; }
+    .passos li { counter-increment: p; }
+    .passos .legenda { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 10px; line-height: 1.4; }
+    .passos .legenda::before { content: counter(p); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--primaria); color: #fff; font-weight: 700; font-size: .85rem; display: grid; place-items: center; }
+    .passos img { display: block; width: 100%; max-width: 280px; margin: 0 auto; border-radius: 14px; border: 1px solid var(--borda); }
+    .baixar-nota { color: var(--suave); font-size: .9rem; line-height: 1.5; margin: 0 0 14px; }
+    .btn.play { display: block; text-align: center; text-decoration: none; padding: 14px 16px; }
+    .btn.play[aria-disabled="true"] { opacity: .6; pointer-events: none; }
+
+    /* Apoio por Pix, ranking e avisos */
+    .caixa-apoio { margin-top: 16px; padding: 16px; }
+    /* Apoio automático: a janela alterna entre formulário, checkout e confirmação */
+    #dlg-pix.modo-form .baixar-corpo > :not(.baixar-topo):not(#apoio-form) { display: none !important; }
+    #dlg-pix:not(.modo-form) #apoio-form { display: none !important; }
+    #dlg-pix.modo-ok .baixar-corpo > :not(.baixar-topo):not(#apoio-status) { display: none !important; }
+    #dlg-pix:not(.modo-auto):not(.modo-ok) #apoio-status { display: none !important; }
+    #dlg-pix.modo-auto #pix-paguei, #dlg-pix.modo-auto #pix-aviso { display: none; }
+    #dlg-pix:not(.modo-auto) #pix-livepix { display: none; }
+    #dlg-pix.modo-auto #pix-qr, #dlg-pix.modo-auto label[for="pix-codigo"], #dlg-pix.modo-auto #pix-codigo, #dlg-pix.modo-auto #pix-copiar { display: none !important; }
+    #apoio-form .campo { margin-bottom: 12px; }
+    .apoio-valores { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+    .apoio-chip { flex: 1 1 60px; min-height: 46px; border-radius: 12px; border: 1px solid var(--borda); background: var(--card); color: var(--texto); font-weight: 700; }
+    .apoio-chip.ativa { background: var(--primaria); border-color: var(--primaria); color: #fff; }
+    .apoio-msg { margin: 12px 0 0; font-size: .95rem; line-height: 1.5; text-align: center; }
+    #apoio-erro { color: var(--perigo); min-height: 1.2em; margin: 6px 0 0; font-size: .9rem; }
+    .rank-lista { list-style: none; padding: 0; margin: 0; }
+    .rank-item { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--borda); }
+    .rank-item:last-child { border-bottom: none; }
+    .rank-pos { min-width: 40px; text-align: center; font-weight: 700; font-size: 1.1rem; color: var(--suave); }
+    .rank-nome { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+    .rank-valor { font-weight: 700; color: var(--primaria); white-space: nowrap; }
+    @media (prefers-color-scheme: dark) { .rank-valor { color: #a5b4fc; } }
+    .qr-pix { display: grid; place-items: center; margin: 4px 0 8px; }
+    .qr-pix img { width: 220px; max-width: 70vw; height: auto; background: #fff; padding: 10px; border-radius: 12px; image-rendering: pixelated; }
+    #pix-codigo { font-size: 13px; resize: none; }
+    #pix-paguei { margin-top: 12px; }
+
+    /* Recorrentes e novidades */
+    .rec-pausada { opacity: .6; }
+    .bloco-rec { display: grid; gap: 8px; }
+    .nov-versao { margin: 0 0 18px; }
+    .nov-versao h3 { margin: 0 0 8px; font-size: 1rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nov-versao h3 small { font-weight: 400; color: var(--suave); font-size: .8rem; }
+    .nov-item { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--borda); line-height: 1.45; }
+    .nov-item:last-child { border-bottom: none; }
+    .nov-ico { font-size: 1.3rem; line-height: 1.2; }
+    .nov-item strong { display: block; font-size: .95rem; }
+    .nov-item span { color: var(--suave); font-size: .88rem; }
+    .nov-rodape { margin: 14px 0 0; text-align: center; font-size: .85rem; color: var(--suave); }
+
+    /* Formulário */
+    dialog { border: none; border-radius: 16px; padding: 0; width: min(520px, 94vw); max-height: 92vh; background: var(--card); color: var(--texto); }
+    dialog::backdrop { background: rgba(0,0,0,.55); }
+    #form-gasto { padding: 22px; display: grid; gap: 12px; }
+    #form-gasto h2 { margin: 0 0 4px; }
+    .campo label { display: block; font-size: .85rem; color: var(--suave); margin-bottom: 5px; }
+    .campo .ajuda { font-size: .78rem; color: var(--suave); margin-top: 4px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .linha { display: flex; gap: 8px; }
+    .linha select { flex: 1; }
+    .check { display: flex; align-items: center; gap: 8px; font-size: .95rem; }
+    .rodape-form { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+
+    @media (max-width: 560px) {
+      .grid2, .filtros { grid-template-columns: 1fr; }
+      .comp-selects { grid-template-columns: 1fr; }
+      .comp-vs { display: none; }
+      .item { flex-wrap: wrap; }
+      .item-dir { width: 100%; text-align: left; }
+      .acoes { justify-content: flex-start; }
+      .topo-dir #usuario { display: none; }
+      .abas button { font-size: .85rem; }
+    }
+
+    /* ====== AJUSTES PARA CELULAR ====== */
+    html { -webkit-text-size-adjust: 100%; }
+    body { -webkit-tap-highlight-color: transparent; }
+    button, select, label { touch-action: manipulation; }
+    .grid2 > * { min-width: 0; }
+    input[type=date], input[type=file] { min-width: 0; max-width: 100%; }
+    input[type=date] { min-height: 44px; }
+    .topo {
+      padding-top: calc(12px + env(safe-area-inset-top, 0px));
+      padding-left: calc(20px + env(safe-area-inset-left, 0px));
+      padding-right: calc(20px + env(safe-area-inset-right, 0px));
+    }
+    dialog form { padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)) !important; }
+
+    @media (max-width: 560px) {
+      /* 16px nos campos: evita o zoom automático do iPhone ao digitar */
+      input, select, textarea { font-size: 16px; }
+      input, select { min-height: 46px; }
+
+      .topo { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; }
+      .topo-dir { gap: 6px; flex-wrap: nowrap; }
+      .topo-dir .rot { display: none; }
+      .topo-dir .btn.peq { min-height: 40px; padding: 8px 12px; }
+
+      /* --sel: espaço reservado para o selo "Powered by Netlify" (plano grátis) */
+      :root { --sel: 64px; }
+      main { padding: 14px 12px calc(92px + var(--sel) + env(safe-area-inset-bottom, 0px)); }
+
+      /* abas fixas embaixo, ao alcance do polegar */
+      .abas {
+        position: fixed; left: 8px; right: 8px; bottom: calc(var(--sel) + env(safe-area-inset-bottom, 0px)); z-index: 6; margin: 0;
+        border-radius: 14px; border-width: 1px;
+        box-shadow: 0 6px 20px rgba(0,0,0,.45);
+        padding: 6px;
+      }
+      .abas button { min-height: 46px; font-size: .9rem; }
+
+      .btn.peq { min-height: 40px; padding: 8px 12px; }
+      .btn.cheio { padding: 14px 16px; }
+      .barra-mes { gap: 10px; }
+      .barra-mes strong { min-width: 0; flex: 1; }
+      .barra-mes button { width: 44px; height: 44px; }
+      .mini strong { font-size: 1.2rem; }
+
+      /* formulários sobem de baixo, como no app de banco */
+      dialog {
+        width: 100vw; max-width: 100vw; max-height: 92vh; max-height: 92dvh;
+        margin: auto 0 0; border-radius: 18px 18px 0 0;
+      }
+      .rodape-form .btn { flex: 1; padding: 13px 16px; }
+    }
+    /* abas: 6 guias cabem no celular; se faltar espaço, a barra rola de lado */
+    .abas { overflow-x: auto; scrollbar-width: none; }
+    .abas::-webkit-scrollbar { display: none; }
+    .abas button { flex: 1 1 auto; min-width: 0; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
+    @media (max-width: 640px) { .abas button { font-size: .78rem; } }
+    @media (max-width: 420px) { .abas button { font-size: .72rem; padding-left: 3px; padding-right: 3px; } }
+  </style>
+</head>
+<body class="auth-pendente">
+
+  <!-- Formulário invisível só para o Netlify Forms reconhecer o formulário "sugestao". O envio real é feito pelo JavaScript. -->
+  <form name="sugestao" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input type="text" name="bot-field">
+    <textarea name="mensagem"></textarea>
+    <input type="text" name="versao">
+  </form>
+
+  <!-- LOGIN -->
+  <div id="tela-login" class="login oculto" role="dialog" aria-modal="true" aria-labelledby="login-titulo">
+    <div class="card">
+      <button type="button" id="login-fechar" class="login-fechar" aria-label="Fechar">×</button>
+      <h1 id="login-titulo">💸 Contei-Gastos</h1>
+      <p class="sub" id="login-sub">Entre ou crie sua conta para continuar.</p>
+      <form id="form-auth">
+        <p id="aviso-privado" class="aviso-privado oculto">🔒 Seus gastos não são dados públicos.</p>
+        <input type="email" id="email" placeholder="E-mail" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required>
+        <input type="password" id="senha" placeholder="Senha (mín. 6 caracteres)" minlength="6" autocomplete="current-password" required>
+        <div id="bloco-whats" class="oculto">
+          <input type="tel" id="cad-whats" inputmode="tel" placeholder="WhatsApp com DDD (opcional)" maxlength="20" autocomplete="tel">
+          <p class="nota-campo">Opcional. Só enviaremos lembretes se você ativar depois.</p>
+        </div>
+        <label id="bloco-termos" class="aceite oculto">
+          <input type="checkbox" id="aceito-termos">
+          <span>Li e aceito os <button type="button" class="link-termos">Termos e Condições</button></span>
+        </label>
+        <div id="botoes-entrada" class="linha-botoes">
+          <button type="submit" class="btn">Entrar</button>
+          <button type="button" id="btn-cadastrar" class="btn sec">Criar conta</button>
+        </div>
+        <button type="submit" id="btn-finalizar" class="btn oculto">Finalizar cadastro</button>
+        <button type="button" id="btn-voltar-login" class="link-btn oculto">Já tenho conta: voltar para o login</button>
+      </form>
+      <p id="msg"></p>
+      <div class="caixa-baixar"><button type="button" class="btn sec cheio btn-baixar" style="margin-bottom:0">📲 Baixar o app</button></div>
+      <p class="copy">© 2026 Nathan S Gusso · <span class="versao-site"></span> · <button type="button" class="link-btn link-novidades">Novidades</button> · <button type="button" class="link-termos">Termos e Condições</button> · <button type="button" class="link-sugestao">Sugestões</button></p>
+    </div>
+  </div>
+
+  <!-- TERMOS E CONDIÇÕES -->
+  <dialog id="dlg-termos">
+    <div class="baixar-corpo">
+      <h2 style="margin:0 0 4px;font-size:1.15rem">Termos e Condições</h2>
+      <p class="baixar-nota" style="margin-bottom:10px">Versão <span id="termos-versao"></span> · atualizado em 04/12/2026</p>
+      <div class="termos-texto">
+        <h3>1. Seus gastos não são dados públicos</h3>
+        <p>Tudo o que você lança no Contei-Gastos (gastos, entradas, contas e notas anexadas) fica ligado à sua conta e não é exibido para outros usuários. Não vendemos seus dados e não os divulgamos publicamente.</p>
+        <h3>2. Sobre o serviço</h3>
+        <p>O Contei-Gastos é uma ferramenta gratuita e independente para organizar gastos, notas e garantias. Ele é oferecido “no estado em que está”, sem promessa de funcionamento ininterrupto ou livre de erros.</p>
+        <h3>3. Não é aconselhamento</h3>
+        <p>Os cálculos, resumos e avisos (como garantias e contas a vencer) servem apenas de apoio. Você é responsável por conferir valores e datas. O app não substitui orientação financeira, contábil ou jurídica, nem os documentos originais, como notas fiscais e comprovantes.</p>
+        <h3>4. Sua conta</h3>
+        <p>Você é responsável por manter sua senha em segurança e por tudo o que acontece na sua conta. Informe dados verdadeiros. Menores de 18 anos devem usar o app com autorização de um responsável.</p>
+        <h3>5. Dados que coletamos</h3>
+        <p>Coletamos seu e-mail, sua senha (guardada de forma protegida pelo serviço de login), o WhatsApp (só se você informar), os lançamentos e arquivos que você enviar e a data em que aceitou estes termos. Usamos esses dados apenas para o app funcionar e, se você ativar, para enviar lembretes. Os dados ficam em serviços de terceiros que hospedam o app (como o Supabase). Se você enviar uma sugestão pelo app, o texto chega ao criador do app. Você pode pedir acesso, correção ou exclusão dos seus dados a qualquer momento pelo e-mail de contato abaixo.</p>
+        <h3>6. Anúncios e apoio</h3>
+        <p>O app poderá exibir anúncios. O apoio por Pix é voluntário e não dá direito a nenhum recurso além do nome no ranking de apoiadores, se você quiser aparecer.</p>
+        <h3>7. Limite de responsabilidade</h3>
+        <p>Na medida permitida pela lei, não nos responsabilizamos por perdas, prejuízos ou decisões tomadas com base nas informações do app, nem por indisponibilidade, falhas ou perda de dados. Guarde cópia dos seus documentos importantes.</p>
+        <h3>8. Mudanças e contato</h3>
+        <p>Podemos atualizar estes termos e, se a mudança for relevante, avisaremos no app. Estes termos seguem as leis do Brasil. Dúvidas ou pedidos sobre seus dados: nathanssgusso@gmail.com.</p>
+      </div>
+      <button type="button" class="btn cheio" id="termos-fechar" style="margin:14px 0 0">Entendi</button>
+    </div>
+  </dialog>
+
+  <!-- SUGESTÕES -->
+  <dialog id="dlg-sugestao">
+    <div class="baixar-corpo">
+      <h2 style="margin:0 0 4px;font-size:1.15rem">💡 Sugestão ou ideia</h2>
+      <p class="baixar-nota" style="margin-bottom:12px">Conte o que você gostaria de ver no app ou algo que não funcionou. Sua mensagem chega direto para o criador do app (sem precisar informar e-mail).</p>
+      <p class="bot-campo" aria-hidden="true"><input type="text" id="sug-bot" tabindex="-1" autocomplete="off"></p>
+      <textarea id="sug-texto" rows="5" maxlength="1500" placeholder="Escreva aqui…"></textarea>
+      <p class="nota-campo">Não envie senhas nem dados pessoais sensíveis.</p>
+      <p id="sug-msg" class="msg-sug" role="status"></p>
+      <button type="button" class="btn cheio" id="sug-enviar" style="margin:12px 0 8px">Enviar sugestão</button>
+      <button type="button" class="btn sec cheio" id="sug-fechar" style="margin-bottom:0">Fechar</button>
+    </div>
+  </dialog>
+
+  <!-- APP -->
+  <div id="tela-app">
+    <header class="topo">
+      <div class="logo">💸 Contei-Gastos</div>
+      <div class="topo-dir">
+        <button type="button" id="btn-entrar" class="btn peq">Entrar</button>
+        <span id="usuario"></span>
+        <button id="btn-sair" class="btn sec peq">Sair</button>
+      </div>
+    </header>
+
+    <main>
+      <nav class="abas">
+        <button data-aba="resumo" class="ativa">Resumo</button>
+        <button data-aba="entradas">Entradas</button>
+        <button data-aba="gastos">Gastos</button>
+        <button data-aba="contas">Contas</button>
+        <button data-aba="comparar">Comparar</button>
+        <button data-aba="garantias">Garantias</button>
+      </nav>
+
+      <div id="barra-mes" class="barra-mes">
+        <button id="mes-ant" aria-label="Mês anterior">‹</button>
+        <strong id="mes-label"></strong>
+        <button id="mes-prox" aria-label="Próximo mês">›</button>
+      </div>
+
+      <!-- Resumo -->
+      <section id="aba-resumo">
+        <button class="btn cheio btn-novo">+ Novo gasto</button>
+        <div id="resumo-cards" class="cards"></div>
+        <div class="card">
+          <h2>Gastos por categoria</h2>
+          <div id="resumo-grafico"></div>
+        </div>
+        <div class="caixa-baixar">
+          <p>Use o Contei-Gastos como um app, direto da tela inicial.</p>
+          <button type="button" class="btn sec cheio btn-baixar" style="margin-bottom:0">📲 Baixar o app</button>
+        </div>
+        <div id="caixa-apoio" class="card caixa-apoio oculto"></div>
+        <div class="anuncio oculto"></div>
+      </section>
+
+      <!-- Entradas -->
+      <section id="aba-entradas" class="oculto">
+        <button class="btn cheio" id="btn-nova-entrada">+ Nova entrada</button>
+        <button type="button" class="btn sec cheio btn-recorrentes">🔁 Entradas e gastos recorrentes</button>
+        <div class="card total-bar">
+          <small id="entradas-qtd" style="color:var(--suave)"></small><br>
+          <strong id="entradas-total"></strong>
+        </div>
+        <ul id="lista-entradas" class="lista"></ul>
+      </section>
+
+      <!-- Contas a vencer -->
+      <section id="aba-contas" class="oculto">
+        <button class="btn cheio" id="btn-nova-conta">+ Nova conta a vencer</button>
+        <div class="card total-bar">
+          <small id="contas-qtd" style="color:var(--suave)"></small><br>
+          <strong id="contas-total"></strong>
+        </div>
+        <ul id="lista-contas" class="lista"></ul>
+      </section>
+
+      <!-- Gastos -->
+      <section id="aba-gastos" class="oculto">
+        <div class="filtros">
+          <input type="search" id="busca" placeholder="Buscar por descrição ou loja">
+          <select id="filtro-cat"></select>
+        </div>
+        <button class="btn cheio btn-novo">+ Novo gasto</button>
+        <button type="button" class="btn sec cheio btn-recorrentes">🔁 Gastos e entradas recorrentes</button>
+        <div class="card total-bar">
+          <small id="gastos-qtd" style="color:var(--suave)"></small><br>
+          <strong id="gastos-total"></strong>
+        </div>
+        <ul id="lista-gastos" class="lista"></ul>
+        <div class="anuncio oculto"></div>
+      </section>
+
+      <!-- Comparar -->
+      <section id="aba-comparar" class="oculto">
+        <div class="card" style="margin-bottom:16px">
+          <div class="comp-selects">
+            <div class="campo">
+              <label for="comp-a">De</label>
+              <select id="comp-a"></select>
+            </div>
+            <div class="comp-vs">para</div>
+            <div class="campo">
+              <label for="comp-b">Para</label>
+              <select id="comp-b"></select>
+            </div>
+          </div>
+        </div>
+        <div id="comp-resultado"></div>
+        <div class="anuncio oculto"></div>
+      </section>
+
+      <!-- Garantias -->
+      <section id="aba-garantias" class="oculto">
+        <button class="btn cheio btn-novo">+ Novo gasto</button>
+        <div class="filtros" style="grid-template-columns:1fr">
+          <select id="filtro-garantia">
+            <option value="ativas">Garantias ativas</option>
+            <option value="vencidas">Garantias vencidas</option>
+            <option value="todas">Todas</option>
+          </select>
+        </div>
+        <ul id="lista-garantias" class="lista"></ul>
+        <div class="anuncio oculto"></div>
+      </section>
+
+      <p class="copy">© 2026 Nathan S Gusso · <span class="versao-site"></span> · <button type="button" class="link-btn link-novidades">Novidades</button> · <button type="button" class="link-termos">Termos e Condições</button> · <button type="button" class="link-sugestao">Sugestões</button></p>
+    </main>
+
+    <!-- Formulário -->
+    <dialog id="dlg-gasto">
+      <form id="form-gasto">
+        <h2 id="form-titulo">Novo gasto</h2>
+
+        <div class="campo">
+          <label for="f-produto">Descrição</label>
+          <input id="f-produto" required maxlength="120" placeholder="Ex.: Conta de luz, Fone Bluetooth">
+        </div>
+
+        <div class="grid2">
+          <div class="campo">
+            <label for="f-valor">Valor (R$)</label>
+            <input id="f-valor" type="number" step="0.01" min="0" inputmode="decimal" required placeholder="0,00">
+          </div>
+          <div class="campo">
+            <label for="f-data">Data</label>
+            <input id="f-data" type="date" required>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="f-categoria">Categoria</label>
+          <div class="linha">
+            <select id="f-categoria"></select>
+            <button type="button" id="btn-nova-cat" class="btn sec">+ Nova</button>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="f-loja">Loja / Local</label>
+          <input id="f-loja" list="lista-lojas" maxlength="80" placeholder="Ex.: Mercado Central" autocomplete="off">
+          <datalist id="lista-lojas"></datalist>
+        </div>
+
+        <label class="check"><input type="checkbox" id="f-garantia"> Este item tem garantia</label>
+        <div id="bloco-garantia" class="campo oculto">
+          <label for="f-meses">Garantia (meses)</label>
+          <input id="f-meses" type="number" min="1" max="600" placeholder="Ex.: 12">
+        </div>
+
+        <div id="bloco-rec-wrap" class="bloco-rec">
+          <label class="check"><input type="checkbox" id="f-rec"> 🔁 Repetir todo mês (aluguel, assinatura…)</label>
+          <div id="f-rec-extra" class="campo oculto">
+            <label for="f-rec-fim">Repetir até (opcional)</label>
+            <input id="f-rec-fim" type="date">
+            <div class="ajuda" id="f-rec-ajuda"></div>
+          </div>
+        </div>
+
+        <div class="campo">
+          <label for="f-nota">Nota fiscal ou comprovante (foto ou PDF, até 5 MB)</label>
+          <input id="f-nota" type="file" accept="image/*,application/pdf">
+          <div id="f-nota-atual" class="ajuda"></div>
+        </div>
+
+        <div class="campo">
+          <label for="f-obs">Observação (opcional)</label>
+          <textarea id="f-obs" rows="2" maxlength="300"></textarea>
+        </div>
+
+        <div class="rodape-form">
+          <button type="button" id="btn-cancelar" class="btn sec">Cancelar</button>
+          <button type="submit" id="btn-salvar" class="btn">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+
+  <dialog id="dlg-recorrentes">
+    <div class="baixar-corpo">
+      <div class="baixar-topo">
+        <h2>🔁 Recorrentes</h2>
+        <button type="button" class="btn sec peq" id="rec-fechar">Fechar</button>
+      </div>
+      <p class="baixar-nota" style="margin:0 0 12px">Gastos e entradas que se repetem todo mês (aluguel, salário, assinaturas) são lançados sozinhos no dia combinado. Ao excluir, o que já foi lançado continua nas suas listas.</p>
+      <ul id="lista-recorrentes" class="lista"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-novidades">
+    <div class="baixar-corpo">
+      <div class="baixar-topo">
+        <h2>🆕 Novidades do Contei</h2>
+        <button type="button" class="btn sec peq" id="nov-fechar">Fechar</button>
+      </div>
+      <div id="nov-lista"></div>
+      <p class="nov-rodape">Tem uma ideia? <button type="button" class="link-sugestao">Envie uma sugestão</button></p>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-entrada">
+    <form id="form-entrada">
+      <h2>Nova entrada</h2>
+      <div class="campo">
+        <label for="e-tipo">Tipo</label>
+        <select id="e-tipo"><option value="salario">Salário</option><option value="extra">Por fora (extra)</option></select>
+      </div>
+      <div class="campo">
+        <label for="e-desc">Descrição (opcional)</label>
+        <input id="e-desc" maxlength="120" placeholder="Opcional. Ex.: Freela, Venda">
+      </div>
+      <div class="grid2">
+        <div class="campo"><label for="e-valor">Valor (R$)</label><input id="e-valor" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></div>
+        <div class="campo"><label for="e-data">Data</label><input id="e-data" type="date" required></div>
+      </div>
+      <div class="bloco-rec">
+        <label class="check"><input type="checkbox" id="e-rec"> 🔁 Repetir todo mês (salário, renda fixa…)</label>
+        <div id="e-rec-extra" class="campo oculto">
+          <label for="e-rec-fim">Repetir até (opcional)</label>
+          <input id="e-rec-fim" type="date">
+          <div class="ajuda" id="e-rec-ajuda"></div>
+        </div>
+      </div>
+      <div class="rodape-form">
+        <button type="button" class="btn sec" onclick="this.closest('dialog').close()">Cancelar</button>
+        <button type="submit" class="btn">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-conta">
+    <form id="form-conta">
+      <h2>Nova conta a vencer</h2>
+      <div class="campo">
+        <label for="c-desc">Descrição</label>
+        <input id="c-desc" required maxlength="120" placeholder="Ex.: Conta de luz, Aluguel">
+      </div>
+      <div class="grid2">
+        <div class="campo"><label for="c-valor">Valor (R$)</label><input id="c-valor" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></div>
+        <div class="campo"><label for="c-venc">Vencimento</label><input id="c-venc" type="date" required></div>
+      </div>
+      <div class="rodape-form">
+        <button type="button" class="btn sec" onclick="this.closest('dialog').close()">Cancelar</button>
+        <button type="submit" class="btn">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-pix">
+    <div class="baixar-corpo">
+      <div class="baixar-topo">
+        <h2 id="pix-titulo"></h2>
+        <button type="button" class="btn sec peq" id="pix-fechar">Fechar</button>
+      </div>
+      <div id="apoio-form">
+        <p class="baixar-nota" style="margin:0 0 12px">Escolha R$ 5, R$ 10, R$ 15 ou R$ 20, ou informe outro valor. Escolha também como seu nome vai aparecer no ranking de apoiadores. O Pix é gerado na hora e o ranking atualiza quando o banco confirmar.</p>
+        <div class="apoio-valores" id="apoio-valores"></div>
+        <div class="campo">
+          <label for="apoio-valor">Valor personalizado (R$)</label>
+          <input id="apoio-valor" type="number" inputmode="decimal" min="1" max="1000" step="0.01" placeholder="Ex.: 25">
+        </div>
+        <div class="campo">
+          <label for="apoio-nome">Nome no ranking</label>
+          <input id="apoio-nome" type="text" maxlength="30" autocomplete="nickname" placeholder="Como você quer aparecer">
+        </div>
+        <label class="check" style="margin:0 0 6px"><input type="checkbox" id="apoio-anonimo"> Prefiro aparecer como “Anônimo”</label>
+        <p id="apoio-erro" role="alert"></p>
+        <button type="button" class="btn cheio" id="apoio-gerar" style="margin:12px 0 0">Gerar Pix</button>
+        <button type="button" class="btn sec cheio oculto" id="apoio-manual" style="margin:10px 0 0">Prefiro o Pix manual (sem ranking automático)</button>
+      </div>
+      <p class="baixar-nota" id="pix-texto"></p>
+      <a id="pix-livepix" class="btn play oculto" target="_blank" rel="noopener noreferrer">Abrir checkout seguro do LivePix</a>
+      <div class="qr-pix" id="pix-qr"></div>
+      <label class="baixar-nota" for="pix-codigo" style="display:block;margin:12px 0 6px">Ou copie o código Pix (copia e cola):</label>
+      <textarea id="pix-codigo" rows="4" readonly></textarea>
+      <button type="button" class="btn cheio" id="pix-copiar" style="margin:10px 0 0">Copiar código</button>
+      <a id="pix-paguei" class="btn play oculto" target="_blank" rel="noopener">✅ Já paguei: enviar comprovante</a>
+      <p class="baixar-nota oculto" id="pix-aviso" style="margin:12px 0 0"></p>
+      <div id="apoio-status"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-ranking">
+    <div class="baixar-corpo">
+      <div class="baixar-topo">
+        <h2>🏆 Ranking de apoiadores</h2>
+        <button type="button" class="btn sec peq" id="ranking-fechar">Fechar</button>
+      </div>
+      <p class="baixar-nota" style="margin:0 0 8px">Pessoas que ajudam a manter o Contei-Gastos gratuito. Obrigado! 💜</p>
+      <ul class="rank-lista" id="ranking-lista"></ul>
+      <button type="button" class="btn cheio oculto" id="ranking-apoiar" style="margin:14px 0 0">☕ Quero apoiar também</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-promo">
+    <div class="baixar-corpo">
+      <h2 id="promo-titulo" style="margin:0 0 8px;font-size:1.15rem"></h2>
+      <p class="baixar-nota" id="promo-texto"></p>
+      <button type="button" class="btn cheio" id="promo-ok"></button>
+      <button type="button" class="btn sec cheio" id="promo-fechar" style="margin-bottom:0">Agora não</button>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-baixar">
+    <div class="baixar-corpo">
+      <div class="baixar-topo">
+        <h2>📲 Baixar o app</h2>
+        <button type="button" class="btn sec peq" id="baixar-fechar" aria-label="Fechar">Fechar</button>
+      </div>
+      <div class="baixar-abas">
+        <button type="button" data-so="android">Android</button>
+        <button type="button" data-so="iphone">iPhone</button>
+      </div>
+
+      <div id="baixar-android">
+        <p class="baixar-nota" id="android-nota"></p>
+        <a id="btn-play" class="btn play" target="_blank" rel="noopener">Baixar na Google Play</a>
+        <button type="button" id="btn-instalar-pwa" class="btn sec cheio oculto" style="margin:12px 0 0">Instalar agora</button>
+      </div>
+
+      <div id="baixar-iphone" class="oculto">
+        <p class="baixar-nota">No iPhone, a instalação é feita pelo <strong>Safari</strong>. Siga os passos:</p>
+        <ol class="passos">
+          <li><div class="legenda">Abra o endereço do app no Safari (a barra de endereço fica na parte de baixo da tela).</div><img src="tutorial-iphone/passo-1.webp" alt="Site aberto no Safari do iPhone" loading="lazy"></li>
+          <li><div class="legenda">Toque nos três pontinhos (⋯), no canto inferior direito.</div><img src="tutorial-iphone/passo-2.webp" alt="Botão dos três pontinhos no Safari" loading="lazy"></li>
+          <li><div class="legenda">No menu, toque em <strong>Compartilhar</strong>.</div><img src="tutorial-iphone/passo-3.webp" alt="Menu com a opção Compartilhar" loading="lazy"></li>
+          <li><div class="legenda">Na tela de compartilhamento, toque em <strong>Ver Mais</strong>.</div><img src="tutorial-iphone/passo-4.webp" alt="Botão Ver Mais na tela de compartilhamento" loading="lazy"></li>
+          <li><div class="legenda">Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.</div><img src="tutorial-iphone/passo-5.webp" alt="Opção Adicionar à Tela de Início" loading="lazy"></li>
+          <li><div class="legenda">Deixe <strong>Abrir como app web</strong> ligado e toque em <strong>Adicionar</strong>. Pronto: o ícone R$ aparece na sua tela de início.</div><img src="tutorial-iphone/passo-6.webp" alt="Tela final para adicionar o ícone" loading="lazy"></li>
+        </ol>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    // ================= CONFIGURAÇÃO =================
+    const SUPABASE_URL = "https://upupktgddjzlutjfiwxz.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_0_HXusP4IVOxAnYzwYL4UA_IaEGnl59";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const BUCKET = "notas";
+    const TAMANHO_MAX = 5 * 1024 * 1024;
+
+    // Anúncios (Google AdSense). Fica desligado até você ter a conta aprovada.
+    const ADS = { ativo: false, cliente: "ca-pub-SEU_ID", slot: "SEU_SLOT" };
+
+    // Botão "Baixar o app". Quando publicar na Google Play, cole o link entre as aspas
+    // (ex.: "https://play.google.com/store/apps/details?id=com.seuapp"). Vazio = mostra "Em breve".
+    const LINKS = { playStore: "" };
+
+    // Versão mostrada no rodapé (ao lado do direito autoral). Troque a cada nova versão que você publicar.
+    const VERSAO_SITE = "v18";
+    // Versão dos Termos e Condições. Se mudar o texto, aumente o número (fica salvo na conta de quem aceitou).
+    const TERMOS_VERSAO = "2";
+    document.querySelectorAll(".versao-site").forEach((n) => { n.textContent = VERSAO_SITE; });
+    document.getElementById("termos-versao").textContent = TERMOS_VERSAO;
+
+    // Pix e apoio. Preencha para ligar o cartão "Apoiar com Pix", o ranking de apoiadores e os avisos.
+    // automatico: true liga o checkout LivePix e a confirmação automática no ranking.
+    //             Só mude para true depois de publicar o SQL e as Edge Functions (veja o LEIAME do apoio automático).
+    //  chave:    sua chave Pix (CPF só com números, e-mail, celular no formato +5541999999999 ou chave aleatória)
+    //  nome:     nome que aparece no Pix (até 25 letras, sem acento)
+    //  cidade:   sua cidade (até 15 letras, sem acento)
+    //  whatsapp: (opcional) seu WhatsApp com DDI e DDD, só números (ex.: 5541999999999). Para onde o apoiador manda o comprovante
+    //  emailComprovante: e-mail que recebe o comprovante quando o WhatsApp está vazio
+    const PIX = { chave: "09809359977", nome: "Nathan Gusso", cidade: "Araucaria", whatsapp: "", emailComprovante: "nathanssgusso@gmail.com", automatico: true };
+
+    // Ordem de prioridade das categorias (as demais vêm depois, e as criadas por você por último)
+    const CATEGORIAS_PADRAO = [
+      ["Contas fixas", "#0ea5e9"], ["Mercado", "#f97316"], ["Transporte", "#14b8a6"],
+      ["Alimentação", "#ef4444"], ["Moradia", "#8b5cf6"], ["Saúde", "#ec4899"],
+      ["Educação", "#6366f1"], ["Lazer", "#eab308"], ["Eletrônicos", "#3b82f6"],
+      ["Roupas", "#a855f7"], ["Casa", "#22c55e"], ["Outros", "#64748b"],
+    ];
+    const PALETA = ["#f43f5e", "#06b6d4", "#84cc16", "#d946ef", "#fb923c", "#2dd4bf", "#818cf8", "#facc15"];
+    const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+
+    // ================= ESTADO E UTILITÁRIOS =================
+    const hoje = new Date();
+    const estado = {
+      usuarioId: null,
+      compras: [],
+      entradas: [],
+      contas: [],
+      categorias: [],
+      mes: { ano: hoje.getFullYear(), mes: hoje.getMonth() },
+      comp: { a: null, b: null },
+      aba: "resumo",
+      editandoId: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+    function el(tag, attrs = {}, ...filhos) {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === "class") e.className = v;
+        else if (k === "text") e.textContent = v;
+        else if (k === "style") e.style.cssText = v;
+        else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+        else e.setAttribute(k, v);
+      }
+      filhos.flat().filter(Boolean).forEach((f) => e.append(f));
+      return e;
+    }
+
+    function hojeISO() {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      return d.toISOString().slice(0, 10);
+    }
+    function dataBR(iso) { const [a, m, d] = iso.split("-"); return `${d}/${m}/${a}`; }
+    function chaveDe(ano, mes) { return `${ano}-${String(mes + 1).padStart(2, "0")}`; }
+    function chaveMes() { return chaveDe(estado.mes.ano, estado.mes.mes); }
+    function chaveMesAnterior() { const d = new Date(estado.mes.ano, estado.mes.mes - 1, 1); return chaveDe(d.getFullYear(), d.getMonth()); }
+    function comprasDoMes(chave = chaveMes()) { return estado.compras.filter((c) => c.data_compra.slice(0, 7) === chave); }
+    function somaValores(lista) { return lista.reduce((s, c) => s + (Number(c.valor) || 0), 0); }
+    function corCategoria(nome) { const c = estado.categorias.find((x) => x.nome === nome); return c ? c.cor : "#94a3b8"; }
+
+    function rotuloMes(chave) {
+      const [a, m] = chave.split("-");
+      const t = new Date(Number(a), Number(m) - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    function rotuloCurto(chave) {
+      const [a, m] = chave.split("-");
+      return `${MESES_CURTOS[Number(m) - 1]}/${a.slice(2)}`;
+    }
+
+    function ordenarCategorias(lista) {
+      const padrao = CATEGORIAS_PADRAO.map(([n]) => n);
+      const peso = (nome) => { const i = padrao.indexOf(nome); return i === -1 ? 1000 : i; };
+      return [...lista].sort((a, b) => peso(a.nome) - peso(b.nome) || a.nome.localeCompare(b.nome, "pt-BR"));
+    }
+
+    function calcularVencimento(dataCompra, meses) {
+      const d = new Date(dataCompra + "T00:00:00");
+      d.setMonth(d.getMonth() + Number(meses));
+      return d;
+    }
+    function diasRestantes(venc) {
+      const h = new Date(); h.setHours(0, 0, 0, 0);
+      return Math.ceil((venc - h) / 86400000);
+    }
+
+    // ================= LOGIN =================
+    function mostrarMsg(t, ok) { $("msg").textContent = t || ""; $("msg").classList.toggle("ok", !!ok); }
+    function credenciais() { return { email: $("email").value.trim(), password: $("senha").value }; }
+
+    let modoCadastro = false;
+    let cadastrando = false;
+
+    // Dois modos na mesma janela: entrar (e-mail, senha) ou criar conta (acrescenta WhatsApp opcional e o aceite dos termos)
+    function alternarModo(cadastro) {
+      modoCadastro = cadastro;
+      $("aviso-privado").classList.toggle("oculto", !cadastro);
+      $("bloco-whats").classList.toggle("oculto", !cadastro);
+      $("bloco-termos").classList.toggle("oculto", !cadastro);
+      $("botoes-entrada").classList.toggle("oculto", cadastro);
+      $("btn-finalizar").classList.toggle("oculto", !cadastro);
+      $("btn-voltar-login").classList.toggle("oculto", !cadastro);
+      $("senha").setAttribute("autocomplete", cadastro ? "new-password" : "current-password");
+      $("login-sub").textContent = cadastro ? "Crie sua conta grátis." : "Entre ou crie sua conta para continuar.";
+      mostrarMsg("");
+    }
+
+    async function entrar() {
+      mostrarMsg("");
+      const { error } = await db.auth.signInWithPassword(credenciais());
+      if (error) mostrarMsg("Não foi possível entrar: " + error.message);
+    }
+
+    $("form-auth").addEventListener("submit", (e) => {
+      e.preventDefault();
+      return modoCadastro ? finalizarCadastro() : entrar();
+    });
+
+    function normalizarWhats(texto) {
+      let d = texto.replace(/\D/g, "");
+      if ((d.length === 12 || d.length === 13) && d.startsWith("55")) d = d.slice(2);
+      return d.length === 10 || d.length === 11 ? "55" + d : null;
+    }
+
+    $("btn-cadastrar").addEventListener("click", () => { alternarModo(true); $("cad-whats").focus({ preventScroll: true }); });
+    $("btn-voltar-login").addEventListener("click", () => alternarModo(false));
+
+    async function finalizarCadastro() {
+      mostrarMsg("");
+      const c = credenciais();
+      if (!c.email || c.password.length < 6) return mostrarMsg("Preencha e-mail e uma senha de 6+ caracteres.");
+
+      // WhatsApp é opcional: só valida se a pessoa preencheu
+      const bruto = $("cad-whats").value.trim();
+      let numero = null;
+      if (bruto) {
+        numero = normalizarWhats(bruto);
+        if (!numero) return mostrarMsg("WhatsApp inválido. Use DDD, por exemplo (41) 99999-9999, ou deixe em branco.");
+      }
+      if (!$("aceito-termos").checked) return mostrarMsg("Para criar a conta, leia e aceite os Termos e Condições.");
+
+      const botao = $("btn-finalizar");
+      botao.disabled = true;
+      cadastrando = true;
+      const dados = { termos_aceitos_em: new Date().toISOString(), termos_versao: TERMOS_VERSAO };
+      if (numero) dados.whatsapp = numero;
+
+      const { data, error } = await db.auth.signUp({ ...c, options: { data: dados } });
+      if (error) {
+        cadastrando = false;
+        botao.disabled = false;
+        return mostrarMsg("Erro ao criar conta: " + error.message);
+      }
+      // Se o cadastro já abriu uma sessão, encerra: a pessoa entra de propósito pela tela de login
+      const abriuSessao = !!data.session;
+      if (abriuSessao) await db.auth.signOut({ scope: "local" });
+      cadastrando = false;
+      botao.disabled = false;
+      $("aceito-termos").checked = false;
+      $("cad-whats").value = "";
+      alternarModo(false);
+      mostrarMsg(abriuSessao
+        ? "Conta criada! Agora é só entrar com seu e-mail e senha."
+        : "Conta criada! Confirme seu e-mail (veja também o spam) e depois entre.", true);
+    }
+
+    $("btn-sair").addEventListener("click", () => db.auth.signOut());
+
+    // O login aparece por cima do app (fundo levemente embaçado) quando a pessoa tenta usar algo sem estar logada.
+    // Ver o resumo, trocar de aba e de mês, e o botão "Baixar o app" continuam livres.
+    const LIVRES_SEM_LOGIN = ".abas button, #mes-ant, #mes-prox, .btn-baixar, #btn-entrar, .link-termos, .link-sugestao, .btn-sugestao, .link-novidades";
+
+    function abrirLogin(origem) {
+      $("tela-login").classList.remove("oculto");
+      $("tela-app").inert = true;
+      document.body.style.overflow = "hidden";
+      if (window.matchMedia("(hover: hover)").matches) $("email").focus({ preventScroll: true });
+    }
+    function fecharLogin() {
+      $("tela-login").classList.add("oculto");
+      $("tela-app").inert = false;
+      document.body.style.overflow = "";
+      alternarModo(false);
+    }
+    function interceptarSemLogin(e) {
+      if (estado.usuarioId) return;
+      const alvo = e.target.closest && e.target.closest("#tela-app button, #tela-app input, #tela-app select, #tela-app textarea, #tela-app label");
+      if (!alvo || alvo.closest("dialog") || alvo.matches(LIVRES_SEM_LOGIN)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === "focusin") alvo.blur();
+      abrirLogin(alvo);
+    }
+    document.addEventListener("click", interceptarSemLogin, true);
+    document.addEventListener("focusin", interceptarSemLogin, true);
+    $("btn-entrar").addEventListener("click", () => abrirLogin());
+    $("login-fechar").addEventListener("click", fecharLogin);
+    $("tela-login").addEventListener("click", (e) => { if (e.target === $("tela-login")) fecharLogin(); });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("dlg-termos").open && !$("dlg-sugestao").open && !$("dlg-novidades").open && !$("tela-login").classList.contains("oculto")) fecharLogin();
+    });
+
+    // Termos e Condições: abre de qualquer link .link-termos (login, cadastro e rodapé)
+    document.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest(".link-termos")) { e.preventDefault(); $("dlg-termos").showModal(); }
+    });
+    $("termos-fechar").addEventListener("click", () => $("dlg-termos").close());
+
+    // ================= SUGESTÕES =================
+    // A mensagem vai para a tabela "sugestoes" do Supabase (você lê pelo painel) e, ao mesmo tempo, para o
+    // Netlify Forms (que pode avisar por e-mail, configurado no painel do Netlify). Basta um dos dois funcionar.
+    // Nenhum e-mail aparece no site e a pessoa não precisa informar o dela.
+    function mostrarMsgSug(t, ok) { $("sug-msg").textContent = t || ""; $("sug-msg").classList.toggle("ok", !!ok); }
+    function abrirSugestao() {
+      mostrarMsgSug("");
+      if ($("dlg-novidades").open) $("dlg-novidades").close();
+      $("dlg-sugestao").showModal();
+    }
+    document.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest(".btn-sugestao, .link-sugestao")) { e.preventDefault(); abrirSugestao(); }
+    });
+    $("sug-fechar").addEventListener("click", () => $("dlg-sugestao").close());
+    $("dlg-sugestao").addEventListener("click", (e) => { if (e.target === $("dlg-sugestao")) $("dlg-sugestao").close(); });
+    $("sug-enviar").addEventListener("click", async () => {
+      const texto = $("sug-texto").value.trim();
+      if (texto.length < 5) return mostrarMsgSug("Escreva um pouquinho mais para eu entender a sugestão.");
+      const botao = $("sug-enviar");
+      botao.disabled = true;
+      mostrarMsgSug("");
+      try {
+        if ($("sug-bot").value) { // campo-armadilha preenchido: é robô, finge que deu certo
+          $("sug-texto").value = "";
+          return mostrarMsgSug("Enviado! Obrigado pela sugestão.", true);
+        }
+        const viaBanco = db.from("sugestoes")
+          .insert({ mensagem: texto, versao: VERSAO_SITE, dispositivo: (navigator.userAgent || "").slice(0, 200) })
+          .then(({ error }) => { if (error) throw error; });
+        const corpo = new URLSearchParams({ "form-name": "sugestao", "bot-field": "", mensagem: texto, versao: VERSAO_SITE });
+        const viaNetlify = fetch("/", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: corpo.toString() })
+          .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); });
+        const [r1, r2] = await Promise.allSettled([viaBanco, viaNetlify]);
+        if (r1.status === "rejected" && r2.status === "rejected") {
+          console.error("Sugestão não enviada:", r1.reason, r2.reason);
+          throw new Error("falhou");
+        }
+        $("sug-texto").value = "";
+        mostrarMsgSug("Enviado! Obrigado pela sugestão.", true);
+        setTimeout(() => { if ($("dlg-sugestao").open) $("dlg-sugestao").close(); }, 1600);
+      } catch (err) {
+        mostrarMsgSug("Não foi possível enviar agora. Tente de novo em instantes.");
+      } finally {
+        botao.disabled = false;
+      }
+    });
+    $("dlg-termos").addEventListener("click", (e) => { if (e.target === $("dlg-termos")) $("dlg-termos").close(); });
+
+    // As abas Entradas/Contas ficam num segundo <script>: só renderiza depois que a página terminou de carregar
+    function aoCarregar(fn) {
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn, { once: true });
+      else fn();
+    }
+
+    db.auth.onAuthStateChange((_ev, sessao) => {
+      document.body.classList.remove("auth-pendente");
+      if (cadastrando) return;
+      if (sessao) {
+        if (estado.usuarioId === sessao.user.id) return;
+        estado.usuarioId = sessao.user.id;
+        estado.email = sessao.user.email || "";
+        estado.whatsappCadastro = sessao.user.user_metadata?.whatsapp || null;
+        fecharLogin();
+        document.body.classList.add("logado");
+        $("usuario").textContent = sessao.user.user_metadata?.nome || sessao.user.email;
+        setTimeout(() => aoCarregar(iniciarApp), 0);
+      } else {
+        estado.usuarioId = null;
+        estado.email = "";
+        estado.compras = [];
+        estado.entradas = [];
+        estado.contas = [];
+        estado.categorias = [];
+        document.body.classList.remove("logado");
+        $("usuario").textContent = "";
+        $("caixa-apoio").classList.add("oculto");
+        aoCarregar(() => { if (estado.usuarioId) return; renderTudo(); mostrarAba("resumo"); });
+      }
+    });
+
+    // ================= DADOS =================
+    async function carregarCategorias() {
+      let { data, error } = await db.from("categorias").select("*").order("nome");
+      if (error) return alert("Erro ao carregar categorias: " + error.message);
+      if (data.length === 0) {
+        const { error: erroSeed } = await db.from("categorias")
+          .insert(CATEGORIAS_PADRAO.map(([nome, cor]) => ({ nome, cor })));
+        if (erroSeed) return alert("Erro ao criar categorias: " + erroSeed.message);
+        ({ data } = await db.from("categorias").select("*").order("nome"));
+      }
+      estado.categorias = ordenarCategorias(data || []);
+    }
+
+    async function carregarCompras() {
+      const { data, error } = await db.from("compras").select("*").order("data_compra", { ascending: false });
+      if (error) return alert("Erro ao carregar: " + error.message);
+      estado.compras = data;
+    }
+
+    async function sincronizarContato() {
+      const numero = estado.whatsappCadastro;
+      if (!numero) return;
+      const { data } = await db.from("contatos").select("whatsapp").maybeSingle();
+      if (data && data.whatsapp) return;
+      await db.from("contatos").upsert(
+        { user_id: estado.usuarioId, whatsapp: numero, updated_at: new Date().toISOString() },
+        { onConflict: "user_id" }
+      );
+    }
+
+    async function iniciarApp() {
+      await sincronizarContato();
+      await carregarCategorias();
+      await carregarCompras();
+      await carregarEntradasContas();
+      await carregarRecorrentes();
+      if (await gerarRecorrentes()) { await carregarCompras(); await carregarEntradasContas(); }
+      renderTudo();
+      renderApoio();
+      mostrarNovidadesUmaVez();
+      renderAds();
+      agendarPromo();
+    }
+
+    // ================= RENDER =================
+    function renderTudo() {
+      renderMes();
+      renderListas();
+      renderResumo();
+      renderGastos();
+      renderComparar();
+      renderGarantias();
+      renderEntradas();
+      renderContas();
+    }
+
+    function renderMes() {
+      $("mes-label").textContent = rotuloMes(chaveMes());
+    }
+
+    function renderListas() {
+      const selForm = $("f-categoria");
+      const valForm = selForm.value;
+      selForm.innerHTML = "";
+      selForm.append(el("option", { value: "", text: "Sem categoria" }));
+      estado.categorias.forEach((c) => selForm.append(el("option", { value: c.nome, text: c.nome })));
+      selForm.value = valForm;
+      if (selForm.selectedIndex === -1) selForm.value = "";
+
+      const selFiltro = $("filtro-cat");
+      const valFiltro = selFiltro.value;
+      selFiltro.innerHTML = "";
+      selFiltro.append(el("option", { value: "", text: "Todas as categorias" }));
+      selFiltro.append(el("option", { value: "__sem", text: "Sem categoria" }));
+      estado.categorias.forEach((c) => selFiltro.append(el("option", { value: c.nome, text: c.nome })));
+      selFiltro.value = valFiltro;
+      if (selFiltro.selectedIndex === -1) selFiltro.value = "";
+
+      const contagem = new Map();
+      estado.compras.forEach((c) => {
+        if (!c.loja) return;
+        const k = c.loja.trim();
+        contagem.set(k, (contagem.get(k) || 0) + 1);
+      });
+      const dl = $("lista-lojas");
+      dl.innerHTML = "";
+      [...contagem.entries()].sort((a, b) => b[1] - a[1]).forEach(([nome]) => dl.append(el("option", { value: nome })));
+    }
+
+    function renderResumo() {
+      const lista = comprasDoMes();
+      const total = somaValores(lista);
+      const ant = somaValores(comprasDoMes(chaveMesAnterior()));
+
+      let comparacao = "Sem dados do mês anterior";
+      if (ant > 0) {
+        const pct = ((total - ant) / ant) * 100;
+        comparacao = `${pct >= 0 ? "+" : ""}${pct.toFixed(0)}% vs mês anterior`;
+      }
+
+      const aVencer = estado.compras.filter((c) => {
+        if (!c.meses) return false;
+        const dias = diasRestantes(calcularVencimento(c.data_compra, c.meses));
+        return dias >= 0 && dias <= 30;
+      }).length;
+
+      const ent = entradasDoMes();
+      const totalEnt = somaValores(ent);
+      const saldo = totalEnt - total;
+      const abertas = estado.contas.filter((c) => !c.paga);
+      const atrasadas = abertas.filter((c) => c.vencimento < hojeISO()).length;
+
+      const cards = $("resumo-cards");
+      cards.innerHTML = "";
+      cards.append(
+        el("div", { class: "mini" }, el("span", { text: "Entradas no mês" }), el("strong", { text: brl.format(totalEnt) }),
+          el("small", { text: `Salário ${brl.format(somaValores(ent.filter((e) => e.tipo === "salario")))} · Por fora ${brl.format(somaValores(ent.filter((e) => e.tipo === "extra")))}` })),
+        el("div", { class: "mini" }, el("span", { text: "Saídas no mês" }), el("strong", { text: brl.format(total) }), el("small", { text: `${lista.length} lançamento(s) · ${comparacao}` })),
+        el("div", { class: "mini" }, el("span", { text: "Saldo do mês" }), el("strong", { text: brl.format(saldo), style: `color:var(${saldo >= 0 ? "--ok" : "--perigo"})` }), el("small", { text: "Entradas menos saídas" })),
+        el("div", { class: "mini" }, el("span", { text: "Contas a vencer" }), el("strong", { text: brl.format(somaValores(abertas)) }),
+          el("small", { text: abertas.length ? `${abertas.length} em aberto${atrasadas ? ` · ${atrasadas} vencida(s)` : ""}` : "Nenhuma pendente" })),
+        el("div", { class: "mini" }, el("span", { text: "Garantias vencendo (30 dias)" }), el("strong", { text: String(aVencer) }))
+      );
+
+      const graf = $("resumo-grafico");
+      graf.innerHTML = "";
+      const porCat = {};
+      lista.forEach((c) => {
+        const k = c.categoria || "Sem categoria";
+        porCat[k] = (porCat[k] || 0) + (Number(c.valor) || 0);
+      });
+      const linhas = Object.entries(porCat).sort((a, b) => b[1] - a[1]);
+      if (linhas.length === 0 || total === 0) {
+        graf.append(el("div", { class: "vazio", text: "Nenhum gasto neste mês. Toque em “+ Novo gasto” para começar." }));
+        return;
+      }
+      linhas.forEach(([nome, valor]) => {
+        const pct = (valor / total) * 100;
+        graf.append(
+          el("div", { class: "barra-linha" },
+            el("div", { class: "topo-barra" },
+              el("span", { class: "rotulo" }, el("span", { class: "ponto", style: `background:${corCategoria(nome)}` }), el("span", { text: nome })),
+              el("span", { text: `${brl.format(valor)} · ${pct.toFixed(0)}%` })
+            ),
+            el("div", { class: "trilho" }, el("div", { class: "preenchimento", style: `width:${pct}%;background:${corCategoria(nome)}` }))
+          )
+        );
+      });
+    }
+
+    function renderGastos() {
+      const termo = $("busca").value.trim().toLowerCase();
+      const cat = $("filtro-cat").value;
+
+      const lista = comprasDoMes().filter((c) => {
+        if (cat === "__sem" && c.categoria) return false;
+        if (cat && cat !== "__sem" && c.categoria !== cat) return false;
+        if (termo && !(`${c.produto} ${c.loja || ""}`.toLowerCase().includes(termo))) return false;
+        return true;
+      });
+
+      $("gastos-total").textContent = brl.format(somaValores(lista));
+      $("gastos-qtd").textContent = `${lista.length} lançamento(s) no filtro`;
+
+      const ul = $("lista-gastos");
+      ul.innerHTML = "";
+      if (lista.length === 0) {
+        ul.append(el("li", { class: "vazio", text: "Nada encontrado neste mês." }));
+        return;
+      }
+
+      lista.forEach((c) => {
+        const acoes = el("div", { class: "acoes" },
+          el("button", { class: "btn sec peq", text: "Editar", onclick: () => abrirForm(c) }),
+          c.nota_path ? el("button", { class: "btn nota peq", text: "Ver nota", onclick: () => abrirNota(c.nota_path) }) : null,
+          el("button", { class: "btn perigo peq", text: "Excluir", onclick: () => excluir(c) })
+        );
+        ul.append(
+          el("li", { class: "item" },
+            el("span", { class: "ponto", style: `background:${corCategoria(c.categoria)}` }),
+            el("div", { class: "item-info" },
+              el("strong", { text: c.produto }),
+              el("small", { text: [c.loja, c.categoria || "Sem categoria", dataBR(c.data_compra)].filter(Boolean).join(" · ") }),
+              c.observacao ? el("small", { text: c.observacao }) : null,
+              c.meses ? el("span", { class: "selo", text: `Garantia de ${c.meses} mês(es)` }) : null
+            ),
+            el("div", { class: "item-dir" },
+              el("span", { class: "valor", text: c.valor != null ? brl.format(c.valor) : "—" }),
+              acoes
+            )
+          )
+        );
+      });
+    }
+
+    function renderComparar() {
+      // meses disponíveis: os que têm gastos + os últimos 12
+      if (!estado.comp.b) {
+        estado.comp.b = chaveDe(hoje.getFullYear(), hoje.getMonth());
+        const ant = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+        estado.comp.a = chaveDe(ant.getFullYear(), ant.getMonth());
+      }
+      const chaves = new Set(estado.compras.map((c) => c.data_compra.slice(0, 7)));
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(hoje.getFullYear(), hoje.getMonth() - i, 1);
+        chaves.add(chaveDe(d.getFullYear(), d.getMonth()));
+      }
+      chaves.add(estado.comp.a);
+      chaves.add(estado.comp.b);
+      const ordenadas = [...chaves].sort().reverse();
+
+      [["comp-a", "a"], ["comp-b", "b"]].forEach(([id, k]) => {
+        const sel = $(id);
+        sel.innerHTML = "";
+        ordenadas.forEach((ch) => sel.append(el("option", { value: ch, text: rotuloMes(ch) })));
+        sel.value = estado.comp[k];
+      });
+
+      const A = estado.comp.a, B = estado.comp.b;
+      const listaA = comprasDoMes(A), listaB = comprasDoMes(B);
+      const totA = somaValores(listaA), totB = somaValores(listaB);
+      const dif = totB - totA;
+      const pct = totA > 0 ? (dif / totA) * 100 : null;
+      const corDif = dif > 0 ? "var(--perigo)" : dif < 0 ? "var(--ok)" : "var(--suave)";
+      const sinal = dif > 0 ? "+" : dif < 0 ? "−" : "";
+
+      const box = $("comp-resultado");
+      box.innerHTML = "";
+
+      if (A === B) {
+        box.append(el("div", { class: "card vazio", text: "Escolha dois meses diferentes para comparar." }));
+        return;
+      }
+
+      let frase;
+      if (totA === 0 && totB === 0) frase = "Não há gastos em nenhum dos dois meses.";
+      else if (dif === 0) frase = "Você gastou exatamente o mesmo nos dois meses.";
+      else frase = `Em ${rotuloMes(B)} você gastou ${brl.format(Math.abs(dif))} ${dif > 0 ? "a mais" : "a menos"} do que em ${rotuloMes(A)}${pct !== null ? ` (${Math.abs(pct).toFixed(0)}%)` : ""}.`;
+
+      box.append(
+        el("div", { class: "cards" },
+          el("div", { class: "mini" }, el("span", { text: rotuloMes(A) }), el("strong", { text: brl.format(totA) }), el("small", { text: `${listaA.length} lançamento(s)` })),
+          el("div", { class: "mini" }, el("span", { text: rotuloMes(B) }), el("strong", { text: brl.format(totB) }), el("small", { text: `${listaB.length} lançamento(s)` })),
+          el("div", { class: "mini" }, el("span", { text: "Diferença" }), el("strong", { style: `color:${corDif}`, text: `${sinal}${brl.format(Math.abs(dif))}` }), el("small", { text: pct !== null ? `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(0)}%` : "—" }))
+        ),
+        el("div", { class: "card comp-frase", style: `border-left:6px solid ${corDif}`, text: frase })
+      );
+
+      // por categoria
+      const mapa = {};
+      const somar = (lista, k) => lista.forEach((c) => {
+        const nome = c.categoria || "Sem categoria";
+        if (!mapa[nome]) mapa[nome] = { a: 0, b: 0 };
+        mapa[nome][k] += Number(c.valor) || 0;
+      });
+      somar(listaA, "a");
+      somar(listaB, "b");
+
+      const linhas = Object.entries(mapa).sort((x, y) => Math.max(y[1].a, y[1].b) - Math.max(x[1].a, x[1].b));
+      const cardCat = el("div", { class: "card" }, el("h2", { text: "Por categoria" }));
+
+      if (linhas.length === 0) {
+        cardCat.append(el("div", { class: "vazio", text: "Sem gastos para comparar." }));
+        box.append(cardCat);
+        return;
+      }
+
+      const maximo = Math.max(...linhas.map(([, v]) => Math.max(v.a, v.b)), 1);
+      const barra = (rotulo, valor, cor, opacidade) =>
+        el("div", { class: "comp-barra" },
+          el("span", { text: rotulo }),
+          el("div", { class: "trilho" }, el("div", { class: "preenchimento", style: `width:${(valor / maximo) * 100}%;background:${cor};opacity:${opacidade}` })),
+          el("span", { class: "comp-val", text: brl.format(valor) })
+        );
+
+      linhas.forEach(([nome, v]) => {
+        const d = v.b - v.a;
+        const corD = d > 0 ? "var(--perigo)" : d < 0 ? "var(--ok)" : "var(--suave)";
+        const textoD = d === 0 ? "igual" : `${d > 0 ? "▲ +" : "▼ −"}${brl.format(Math.abs(d))}`;
+        cardCat.append(
+          el("div", { class: "barra-linha" },
+            el("div", { class: "topo-barra" },
+              el("span", { class: "rotulo" }, el("span", { class: "ponto", style: `background:${corCategoria(nome)}` }), el("span", { text: nome })),
+              el("strong", { style: `color:${corD}`, text: textoD })
+            ),
+            barra(rotuloCurto(A), v.a, corCategoria(nome), 0.4),
+            barra(rotuloCurto(B), v.b, corCategoria(nome), 1)
+          )
+        );
+      });
+      box.append(cardCat);
+    }
+
+    function renderGarantias() {
+      const filtro = $("filtro-garantia").value;
+      const lista = estado.compras
+        .filter((c) => c.meses)
+        .map((c) => {
+          const venc = calcularVencimento(c.data_compra, c.meses);
+          return { ...c, venc, dias: diasRestantes(venc) };
+        })
+        .filter((c) => (filtro === "ativas" ? c.dias >= 0 : filtro === "vencidas" ? c.dias < 0 : true))
+        .sort((a, b) => a.venc - b.venc);
+
+      const ul = $("lista-garantias");
+      ul.innerHTML = "";
+      if (lista.length === 0) {
+        ul.append(el("li", { class: "vazio", text: "Nenhuma garantia nesta lista. Ao cadastrar um gasto, marque “Este item tem garantia”." }));
+        return;
+      }
+
+      lista.forEach((c) => {
+        const classe = c.dias < 0 ? "g-vencida" : c.dias <= 30 ? "g-alerta" : "g-ok";
+        const status = c.dias < 0 ? `Venceu há ${Math.abs(c.dias)} dia(s)` : c.dias === 0 ? "Vence hoje" : `Vence em ${c.dias} dia(s)`;
+        ul.append(
+          el("li", { class: `item ${classe}` },
+            el("div", { class: "item-info" },
+              el("strong", { text: c.produto }),
+              el("small", { text: [c.loja, `Comprado em ${dataBR(c.data_compra)}`].filter(Boolean).join(" · ") }),
+              el("small", { text: `${status} · até ${c.venc.toLocaleDateString("pt-BR")}` })
+            ),
+            el("div", { class: "item-dir" },
+              el("div", { class: "acoes" },
+                c.nota_path ? el("button", { class: "btn nota peq", text: "Ver nota", onclick: () => abrirNota(c.nota_path) }) : null,
+                el("button", { class: "btn sec peq", text: "Editar", onclick: () => abrirForm(c) })
+              )
+            )
+          )
+        );
+      });
+    }
+
+    // ================= ABAS E NAVEGAÇÃO =================
+    function mostrarAba(nome) {
+      estado.aba = nome;
+      document.querySelectorAll(".abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.aba === nome));
+      ["resumo", "entradas", "gastos", "contas", "comparar", "garantias"].forEach((a) => $("aba-" + a).classList.toggle("oculto", a !== nome));
+      const atual = document.querySelector(".abas button.ativa");
+      if (atual && atual.scrollIntoView) atual.scrollIntoView({ inline: "center", block: "nearest" });
+      $("barra-mes").classList.toggle("oculto", nome === "comparar" || nome === "garantias" || nome === "contas");
+    }
+    document.querySelectorAll(".abas button").forEach((b) => b.addEventListener("click", () => mostrarAba(b.dataset.aba)));
+
+    function mudarMes(delta) {
+      const d = new Date(estado.mes.ano, estado.mes.mes + delta, 1);
+      estado.mes = { ano: d.getFullYear(), mes: d.getMonth() };
+      renderMes(); renderResumo(); renderGastos(); renderEntradas();
+    }
+    $("mes-ant").addEventListener("click", () => mudarMes(-1));
+    $("mes-prox").addEventListener("click", () => mudarMes(1));
+
+    $("busca").addEventListener("input", renderGastos);
+    $("filtro-cat").addEventListener("change", renderGastos);
+    $("filtro-garantia").addEventListener("change", renderGarantias);
+    $("comp-a").addEventListener("change", (e) => { estado.comp.a = e.target.value; renderComparar(); });
+    $("comp-b").addEventListener("change", (e) => { estado.comp.b = e.target.value; renderComparar(); });
+
+    // ================= FORMULÁRIO =================
+    function alternarGarantia() {
+      $("bloco-garantia").classList.toggle("oculto", !$("f-garantia").checked);
+    }
+    $("f-garantia").addEventListener("change", alternarGarantia);
+
+    function abrirForm(c = null) {
+      estado.editandoId = c ? c.id : null;
+      $("form-titulo").textContent = c ? "Editar gasto" : "Novo gasto";
+      $("f-produto").value = c?.produto || "";
+      $("f-valor").value = c?.valor ?? "";
+      $("f-data").value = c?.data_compra || hojeISO();
+      $("f-categoria").value = c?.categoria || "";
+      if ($("f-categoria").selectedIndex === -1) $("f-categoria").value = "";
+      $("f-loja").value = c?.loja || "";
+      $("f-garantia").checked = !!c?.meses;
+      $("f-meses").value = c?.meses || "";
+      alternarGarantia();
+      $("f-obs").value = c?.observacao || "";
+      $("f-rec").checked = false;
+      $("f-rec-fim").value = "";
+      $("bloco-rec-wrap").classList.toggle("oculto", !!c);
+      atualizarRec("f");
+      $("f-nota").value = "";
+      $("f-nota-atual").textContent = c?.nota_path ? "Já existe uma nota anexada. Escolher outro arquivo substitui a atual." : "";
+      $("dlg-gasto").showModal();
+    }
+
+    document.querySelectorAll(".btn-novo").forEach((b) => b.addEventListener("click", () => abrirForm()));
+    $("btn-cancelar").addEventListener("click", () => $("dlg-gasto").close());
+
+    // Lembra a categoria usada da última vez nessa loja
+    $("f-loja").addEventListener("change", () => {
+      if (estado.editandoId || $("f-categoria").value) return;
+      const loja = $("f-loja").value.trim().toLowerCase();
+      if (!loja) return;
+      const anterior = estado.compras.find((c) => c.loja && c.loja.trim().toLowerCase() === loja && c.categoria);
+      if (anterior) {
+        $("f-categoria").value = anterior.categoria;
+        if ($("f-categoria").selectedIndex === -1) $("f-categoria").value = "";
+      }
+    });
+
+    $("btn-nova-cat").addEventListener("click", async () => {
+      const nome = prompt("Nome da nova categoria:");
+      if (!nome || !nome.trim()) return;
+      const limpo = nome.trim();
+      if (estado.categorias.some((c) => c.nome.toLowerCase() === limpo.toLowerCase())) return alert("Essa categoria já existe.");
+      const cor = PALETA[estado.categorias.length % PALETA.length];
+      const { error } = await db.from("categorias").insert({ nome: limpo, cor });
+      if (error) return alert("Erro ao criar categoria: " + error.message);
+      await carregarCategorias();
+      renderListas();
+      $("f-categoria").value = limpo;
+    });
+
+    $("form-gasto").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const botao = $("btn-salvar");
+      const arquivo = $("f-nota").files[0];
+
+      if (arquivo && arquivo.size > TAMANHO_MAX) return alert("O arquivo é maior que 5 MB.");
+
+      const temGarantia = $("f-garantia").checked;
+      const meses = temGarantia ? Number($("f-meses").value) : null;
+      if (temGarantia && !(meses > 0)) return alert("Informe a garantia em meses.");
+
+      botao.disabled = true;
+      botao.textContent = "Salvando...";
+
+      const antigo = estado.editandoId ? estado.compras.find((c) => c.id === estado.editandoId) : null;
+
+      const dados = {
+        produto: $("f-produto").value.trim(),
+        valor: Number($("f-valor").value),
+        data_compra: $("f-data").value,
+        categoria: $("f-categoria").value || null,
+        loja: $("f-loja").value.trim() || null,
+        meses,
+        observacao: $("f-obs").value.trim() || null,
+      };
+
+      let recId = null;
+      if (!estado.editandoId && $("f-rec").checked) {
+        const rec = await criarRecorrente({ tipo: "gasto", descricao: dados.produto, valor: dados.valor, dataIni: dados.data_compra, fim: $("f-rec-fim").value || null, categoria: dados.categoria, loja: dados.loja });
+        if (!rec) { botao.disabled = false; botao.textContent = "Salvar"; return; }
+        recId = rec.id;
+        dados.recorrente_id = rec.id;
+        dados.mes_ref = dados.data_compra.slice(0, 7);
+      }
+
+      let caminho = null;
+      if (arquivo) {
+        const nomeSeguro = arquivo.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        caminho = `${estado.usuarioId}/${Date.now()}-${nomeSeguro}`;
+        const { error: erroUp } = await db.storage.from(BUCKET).upload(caminho, arquivo);
+        if (erroUp) {
+          if (recId) await removerRecorrente(recId);
+          botao.disabled = false; botao.textContent = "Salvar";
+          return alert("Erro ao enviar a nota: " + erroUp.message);
+        }
+        dados.nota_path = caminho;
+      }
+
+      const resposta = estado.editandoId
+        ? await db.from("compras").update(dados).eq("id", estado.editandoId)
+        : await db.from("compras").insert(dados);
+
+      botao.disabled = false;
+      botao.textContent = "Salvar";
+
+      if (resposta.error) {
+        if (recId) await removerRecorrente(recId);
+        if (caminho) await db.storage.from(BUCKET).remove([caminho]);
+        return alert("Erro ao salvar: " + resposta.error.message);
+      }
+
+      if (caminho && antigo?.nota_path) await db.storage.from(BUCKET).remove([antigo.nota_path]);
+
+      const [ano, mes] = dados.data_compra.split("-");
+      estado.mes = { ano: Number(ano), mes: Number(mes) - 1 };
+
+      $("dlg-gasto").close();
+      await carregarCompras();
+      renderTudo();
+    });
+
+    // ================= AÇÕES =================
+    async function excluir(c) {
+      if (!confirm(`Excluir "${c.produto}"?`)) return;
+      const { error } = await db.from("compras").delete().eq("id", c.id);
+      if (error) return alert("Erro ao excluir: " + error.message);
+      if (c.nota_path) await db.storage.from(BUCKET).remove([c.nota_path]);
+      await carregarCompras();
+      renderTudo();
+    }
+
+    async function abrirNota(caminho) {
+      const aba = window.open("", "_blank");
+      const { data, error } = await db.storage.from(BUCKET).createSignedUrl(caminho, 120);
+      if (error) {
+        if (aba) aba.close();
+        return alert("Erro ao abrir a nota: " + error.message);
+      }
+      if (aba) aba.location = data.signedUrl;
+      else window.location = data.signedUrl;
+    }
+
+       // ================= LEMBRETES NO WHATSAPP =================
+    (function () {
+      const estilo = document.createElement("style");
+      estilo.textContent = `
+        #dlg-lembrete form { padding: 22px; display: grid; gap: 12px; }
+        #dlg-lembrete h2 { margin: 0; }
+        #dlg-lembrete p { margin: 0; color: var(--suave); font-size: .9rem; line-height: 1.5; }
+        #dlg-lembrete .check { align-items: flex-start; line-height: 1.4; }
+        #dlg-lembrete .check input { margin-top: 3px; }
+      `;
+      document.head.append(estilo);
+
+      const dlg = document.createElement("dialog");
+      dlg.id = "dlg-lembrete";
+      dlg.innerHTML = `
+        <form id="form-lembrete">
+          <h2>🔔 Lembretes no WhatsApp</h2>
+
+          <div class="campo">
+            <label for="l-whats">Seu WhatsApp (com DDD)</label>
+            <input id="l-whats" type="tel" inputmode="tel" placeholder="(41) 99999-9999" maxlength="20">
+          </div>
+
+          <label class="check">
+            <input type="checkbox" id="l-garantia">
+            <span>Quero avisos de garantia a cada 5 horas, enquanto houver garantia vencendo dentro do prazo abaixo.</span>
+          </label>
+
+          <div class="campo">
+            <label for="l-dias">Começar a avisar quanto tempo antes de vencer</label>
+            <select id="l-dias">
+              <option value="30">30 dias antes</option>
+              <option value="15">15 dias antes</option>
+              <option value="7">7 dias antes</option>
+              <option value="1">1 dia antes</option>
+            </select>
+          </div>
+
+          <label class="check">
+            <input type="checkbox" id="l-diario">
+            <span>Quero um lembrete todo dia às 21h (horário de Brasília) para anotar meus gastos.</span>
+          </label>
+
+          <p>Você pode desativar qualquer uma das opções aqui, a qualquer momento. Os envios começam quando o serviço de mensagens estiver ativo; por enquanto, suas escolhas ficam salvas.</p>
+
+          <div class="rodape-form">
+            <button type="button" id="l-cancelar" class="btn sec">Cancelar</button>
+            <button type="submit" id="l-salvar" class="btn">Salvar</button>
+          </div>
+        </form>
+      `;
+      $("tela-app").append(dlg);
+
+      const botao = el("button", { class: "btn sec peq", "aria-label": "Lembretes" }, "🔔", el("span", { class: "rot", text: " Lembretes" }));
+      document.querySelector(".topo-dir").insertBefore(botao, $("btn-sair"));
+
+      function formatar(numero55) {
+        const d = numero55.slice(2);
+        const ddd = d.slice(0, 2);
+        const resto = d.slice(2);
+        return resto.length === 9
+          ? `(${ddd}) ${resto.slice(0, 5)}-${resto.slice(5)}`
+          : `(${ddd}) ${resto.slice(0, 4)}-${resto.slice(4)}`;
+      }
+
+      function normalizar(texto) {
+        let d = texto.replace(/\D/g, "");
+        if ((d.length === 12 || d.length === 13) && d.startsWith("55")) d = d.slice(2);
+        return d.length === 10 || d.length === 11 ? "55" + d : null;
+      }
+
+      botao.addEventListener("click", async () => {
+        const { data, error } = await db.from("contatos").select("*").maybeSingle();
+        if (error) return alert("Erro ao carregar: " + error.message);
+        $("l-whats").value = data?.whatsapp ? formatar(data.whatsapp) : "";
+        $("l-dias").value = String(data?.dias_antes || 30);
+        $("l-garantia").checked = !!data?.avisar;
+        $("l-diario").checked = !!data?.lembrete_diario;
+        dlg.showModal();
+      });
+
+      $("l-cancelar").addEventListener("click", () => dlg.close());
+
+      $("form-lembrete").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const texto = $("l-whats").value.trim();
+        const garantia = $("l-garantia").checked;
+        const diario = $("l-diario").checked;
+        const numero = texto ? normalizar(texto) : null;
+
+        if (texto && !numero) return alert("Número inválido. Use DDD + número, por exemplo (41) 99999-9999.");
+        if ((garantia || diario) && !numero) return alert("Informe seu WhatsApp para receber os lembretes.");
+
+        const salvar = $("l-salvar");
+        salvar.disabled = true;
+        salvar.textContent = "Salvando...";
+
+        const { error } = await db.from("contatos").upsert({
+          user_id: estado.usuarioId,
+          whatsapp: numero,
+          avisar: garantia,
+          lembrete_diario: diario,
+          dias_antes: Number($("l-dias").value),
+          autorizou_em: (garantia || diario) ? new Date().toISOString() : null,
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "user_id" });
+
+        salvar.disabled = false;
+        salvar.textContent = "Salvar";
+
+        if (error) return alert("Erro ao salvar: " + error.message);
+        dlg.close();
+      });
+    })();
+
+    // ================= CONFIGURAÇÕES DA CONTA =================
+    (function () {
+      const estilo = document.createElement("style");
+      estilo.textContent = `
+        .topo-dir { flex-wrap: wrap; justify-content: flex-end; }
+        #dlg-config form { padding: 22px; display: grid; gap: 12px; }
+        #dlg-config h2 { margin: 0; }
+        #dlg-config h3 { margin: 10px 0 0; font-size: .95rem; }
+        #dlg-config .nota-cfg { margin: 0; color: var(--suave); font-size: .82rem; line-height: 1.45; }
+        #cfg-msg { margin: 0; min-height: 1.2em; font-size: .9rem; line-height: 1.4; }
+        #cfg-msg.erro { color: var(--perigo); }
+        #cfg-msg.ok { color: var(--ok); }
+      `;
+      document.head.append(estilo);
+
+      const dlg = document.createElement("dialog");
+      dlg.id = "dlg-config";
+      dlg.innerHTML = `
+        <form id="form-config">
+          <h2>⚙️ Configurações da conta</h2>
+
+          <div class="campo">
+            <label for="cfg-nome">Nome</label>
+            <input id="cfg-nome" type="text" maxlength="60" autocomplete="name" placeholder="Como você quer ser chamado">
+          </div>
+
+          <div class="campo">
+            <label for="cfg-email">E-mail</label>
+            <input id="cfg-email" type="email" autocomplete="email" required>
+            <p class="nota-cfg" style="margin-top:4px">Ao trocar o e-mail, enviamos um link de confirmação. A troca só vale depois de confirmar.</p>
+          </div>
+
+          <div class="campo">
+            <label for="cfg-whats">WhatsApp (com DDD)</label>
+            <input id="cfg-whats" type="tel" inputmode="tel" placeholder="(41) 99999-9999" maxlength="20" autocomplete="tel">
+          </div>
+
+          <h3>Alterar senha</h3>
+          <p class="nota-cfg">Deixe em branco para manter a senha atual.</p>
+          <div class="grid2">
+            <div class="campo">
+              <label for="cfg-senha">Nova senha</label>
+              <input id="cfg-senha" type="password" minlength="6" autocomplete="new-password">
+            </div>
+            <div class="campo">
+              <label for="cfg-senha2">Repita a nova senha</label>
+              <input id="cfg-senha2" type="password" minlength="6" autocomplete="new-password">
+            </div>
+          </div>
+
+          <p id="cfg-msg"></p>
+
+          <div class="rodape-form">
+            <button type="button" id="cfg-fechar" class="btn sec">Fechar</button>
+            <button type="submit" id="cfg-salvar" class="btn">Salvar alterações</button>
+          </div>
+        </form>
+      `;
+      $("tela-app").append(dlg);
+
+      const botao = el("button", { class: "btn sec peq", "aria-label": "Configurações" }, "⚙️", el("span", { class: "rot", text: " Configurações" }));
+      document.querySelector(".topo-dir").insertBefore(botao, $("btn-sair"));
+
+      let emailAtual = "";
+
+      function mostrar(texto, tipo) {
+        const p = $("cfg-msg");
+        p.textContent = texto || "";
+        p.className = tipo || "";
+      }
+
+      function formatar(numero55) {
+        const d = numero55.slice(2);
+        const ddd = d.slice(0, 2);
+        const resto = d.slice(2);
+        return resto.length === 9
+          ? `(${ddd}) ${resto.slice(0, 5)}-${resto.slice(5)}`
+          : `(${ddd}) ${resto.slice(0, 4)}-${resto.slice(4)}`;
+      }
+
+      botao.addEventListener("click", async () => {
+        mostrar("");
+        const { data: u, error } = await db.auth.getUser();
+        if (error || !u?.user) return alert("Não foi possível carregar sua conta. Entre novamente.");
+        const user = u.user;
+        emailAtual = user.email || "";
+
+        const { data: contato } = await db.from("contatos").select("whatsapp").maybeSingle();
+        const numero = contato?.whatsapp || user.user_metadata?.whatsapp || "";
+
+        $("cfg-nome").value = user.user_metadata?.nome || "";
+        $("cfg-email").value = emailAtual;
+        $("cfg-whats").value = numero ? formatar(numero) : "";
+        $("cfg-senha").value = "";
+        $("cfg-senha2").value = "";
+        dlg.showModal();
+      });
+
+      $("cfg-fechar").addEventListener("click", () => dlg.close());
+
+      $("form-config").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        mostrar("");
+
+        const nome = $("cfg-nome").value.trim();
+        const email = $("cfg-email").value.trim();
+        const numero = normalizarWhats($("cfg-whats").value);
+        const senha = $("cfg-senha").value;
+        const senha2 = $("cfg-senha2").value;
+
+        if (!email) return mostrar("Informe o e-mail.", "erro");
+        if (!numero) return mostrar("Informe um WhatsApp válido com DDD, por exemplo (41) 99999-9999.", "erro");
+        if (senha || senha2) {
+          if (senha.length < 6) return mostrar("A nova senha precisa ter pelo menos 6 caracteres.", "erro");
+          if (senha !== senha2) return mostrar("As duas senhas não são iguais.", "erro");
+        }
+
+        const salvar = $("cfg-salvar");
+        salvar.disabled = true;
+        salvar.textContent = "Salvando...";
+
+        const mudouEmail = email.toLowerCase() !== emailAtual.toLowerCase();
+        const atributos = { data: { nome, whatsapp: numero } };
+        if (mudouEmail) atributos.email = email;
+        if (senha) atributos.password = senha;
+
+        const { error } = await db.auth.updateUser(atributos);
+        if (error) {
+          salvar.disabled = false;
+          salvar.textContent = "Salvar alterações";
+          return mostrar("Não foi possível salvar: " + error.message, "erro");
+        }
+
+        const { error: erroContato } = await db.from("contatos").upsert(
+          { user_id: estado.usuarioId, whatsapp: numero, updated_at: new Date().toISOString() },
+          { onConflict: "user_id" }
+        );
+
+        salvar.disabled = false;
+        salvar.textContent = "Salvar alterações";
+
+        if (erroContato) return mostrar("Seus dados foram salvos, mas o WhatsApp não: " + erroContato.message, "erro");
+
+        $("usuario").textContent = nome || emailAtual;
+        $("cfg-senha").value = "";
+        $("cfg-senha2").value = "";
+
+        mostrar(
+          mudouEmail
+            ? "Quase lá! Enviamos um link de confirmação para o novo e-mail (e também para o antigo). O e-mail só muda depois que você confirmar."
+            : "Alterações salvas.",
+          "ok"
+        );
+      });
+    })();
+
+    // ================= PIX, APOIO E AVISOS =================
+    function semAcento(t, max) {
+      return String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 ]/g, "").toUpperCase().slice(0, max).trim();
+    }
+    function campoPix(id, valor) { return id + String(valor.length).padStart(2, "0") + valor; }
+    function crc16(txt) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < txt.length; i++) {
+        crc ^= txt.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xFFFF : (crc << 1) & 0xFFFF;
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+    // Monta o "Pix copia e cola". Sem valor, quem paga escolhe quanto.
+    function gerarPix(valor) {
+      const conta = campoPix("00", "br.gov.bcb.pix") + campoPix("01", PIX.chave.trim());
+      let p = campoPix("00", "01") + campoPix("26", conta) + campoPix("52", "0000") + campoPix("53", "986");
+      if (valor) p += campoPix("54", valor.toFixed(2));
+      p += campoPix("58", "BR") + campoPix("59", semAcento(PIX.nome, 25)) + campoPix("60", semAcento(PIX.cidade, 15));
+      p += campoPix("62", campoPix("05", "***")) + "6304";
+      return p + crc16(p);
+    }
+    const pixAtivo = () => !!(PIX.chave.trim() && semAcento(PIX.nome, 25) && semAcento(PIX.cidade, 15));
+    // Tem para onde o apoiador mandar o comprovante (WhatsApp ou e-mail)?
+    const contatoAtivo = () => pixAtivo() && !!(PIX.whatsapp.replace(/\D/g, "") || PIX.emailComprovante.trim());
+
+    // Há como apoiar? (Pix automático ligado, ou a chave Pix preenchida)
+    const apoioAtivo = () => PIX.automatico || pixAtivo();
+
+    // Cartão da tela Resumo: apoio por Pix + ranking de apoiadores
+    function renderApoio() {
+      const caixa = $("caixa-apoio");
+      caixa.replaceChildren();
+      if (!apoioAtivo()) { caixa.classList.add("oculto"); return; }
+      caixa.classList.remove("oculto");
+      caixa.append(
+        el("strong", { text: "☕ Ajude a manter o Contei-Gastos gratuito" }),
+        el("p", { class: "baixar-nota", style: "margin:6px 0 12px", text: PIX.automatico ? "O app é independente e gratuito para todo mundo. Apoie com qualquer valor: seu nome entra no ranking assim que o Pix for confirmado." : "O app é independente e gratuito para todo mundo. Quem apoia com qualquer valor pode entrar no ranking de apoiadores." }),
+        el("button", { type: "button", class: "btn cheio", text: "☕ Apoiar com Pix", onclick: () => abrirPix() }),
+        el("button", { type: "button", class: "btn sec cheio", style: "margin-bottom:0", text: "🏆 Ranking de apoiadores", onclick: () => abrirRanking() })
+      );
+    }
+
+    let promessaQR = null;
+    function carregarQR() {
+      if (window.qrcode) return Promise.resolve(true);
+      if (!promessaQR) {
+        promessaQR = new Promise((ok) => {
+          const sc = document.createElement("script");
+          sc.src = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+          sc.onload = () => ok(!!window.qrcode);
+          sc.onerror = () => ok(false);
+          document.head.append(sc);
+        });
+      }
+      return promessaQR;
+    }
+
+    async function abrirPixManual() {
+      pararApoioPolling();
+      APOIO.id = null;
+      modoPix("");
+      $("pix-livepix").removeAttribute("href");
+      $("pix-livepix").classList.add("oculto");
+      const codigo = gerarPix(0);   // sem valor: quem apoia escolhe quanto
+      $("pix-titulo").textContent = "☕ Apoiar com Pix";
+      $("pix-texto").textContent = "Obrigado por querer ajudar! Escaneie o QR Code ou use o código abaixo e escolha o valor que quiser. O Contei-Gastos continua gratuito para todo mundo.";
+      $("pix-codigo").value = codigo;
+      $("pix-qr").replaceChildren();
+      const paguei = $("pix-paguei");
+      const aviso = $("pix-aviso");
+      if (contatoAtivo()) {
+        const msg = `Olá! Apoiei o Contei-Gastos por Pix. Quero aparecer no ranking como: (escreva o nome que prefere, ou "Anônimo"). Meu e-mail de login: ${estado.email || ""}`;
+        const zap = PIX.whatsapp.replace(/\D/g, "");
+        paguei.href = zap
+          ? `https://wa.me/${zap}?text=${encodeURIComponent(msg)}`
+          : `mailto:${PIX.emailComprovante.trim()}?subject=${encodeURIComponent("Apoiei o Contei-Gastos")}&body=${encodeURIComponent(msg + "\n\n(anexe o comprovante)")}`;
+        paguei.textContent = "✅ Já apoiei: enviar comprovante para o ranking";
+        paguei.classList.remove("oculto");
+        aviso.textContent = "Quer aparecer no ranking de apoiadores? Depois de apoiar, toque no botão acima, envie o comprovante e diga o nome que prefere exibir (ou “Anônimo”). Os nomes são incluídos manualmente, em até algumas horas.";
+        aviso.classList.remove("oculto");
+      } else {
+        paguei.classList.add("oculto");
+        aviso.classList.add("oculto");
+      }
+      $("pix-copiar").textContent = "Copiar código";
+      if (!$("dlg-pix").open) $("dlg-pix").showModal();
+      if (await carregarQR()) {
+        try {
+          const q = window.qrcode(0, "M");
+          q.addData(codigo);
+          q.make();
+          $("pix-qr").replaceChildren(el("img", { src: q.createDataURL(6, 2), alt: "QR Code do Pix" }));
+        } catch (e) { /* sem QR: o copia e cola continua funcionando */ }
+      }
+    }
+
+    // ================= PIX AUTOMÁTICO =================
+    // O checkout LivePix é criado pela Edge Function "criar-apoio"; a confirmação vem do webhook no servidor.
+    // O site consulta a RPC "status_livepix" e mostra o agradecimento após a confirmação.
+    const APOIO = { valores: [5, 10, 15, 20], pollMs: 4000, maxMin: 30, id: null, nome: "", valor: 0, timer: null };
+
+    function modoPix(modo) {   // "form" | "auto" | "ok" | "" (manual)
+      const d = $("dlg-pix");
+      d.classList.remove("modo-form", "modo-auto", "modo-ok");
+      if (modo) d.classList.add("modo-" + modo);
+    }
+    function pararApoioPolling() { if (APOIO.timer) { clearInterval(APOIO.timer); APOIO.timer = null; } }
+    function abrirPix() { return PIX.automatico ? abrirApoioForm() : abrirPixManual(); }
+
+    function marcarValor(v) {
+      const personalizado = !APOIO.valores.includes(v);
+      document.querySelectorAll("#apoio-valores .apoio-chip").forEach((b) => {
+        const ativa = b.dataset.v === "" ? personalizado : Number(b.dataset.v) === v;
+        b.classList.toggle("ativa", ativa);
+        b.setAttribute("aria-pressed", String(ativa));
+      });
+    }
+    function abrirApoioForm() {
+      pararApoioPolling();
+      APOIO.id = null;
+      modoPix("form");
+      $("pix-titulo").textContent = "☕ Apoiar com Pix";
+      $("apoio-erro").textContent = "";
+      $("apoio-gerar").disabled = false;
+      $("apoio-gerar").textContent = "Gerar Pix";
+      $("apoio-manual").classList.toggle("oculto", !pixAtivo());
+      const caixa = $("apoio-valores");
+      caixa.replaceChildren();
+      APOIO.valores.forEach((v) => caixa.append(
+        el("button", { type: "button", class: "apoio-chip", "aria-pressed": "false", "data-v": String(v), text: "R$ " + v, onclick: () => { $("apoio-valor").value = v; marcarValor(v); } })
+      ));
+      caixa.append(el("button", { type: "button", class: "apoio-chip", "aria-pressed": "false", "data-v": "", text: "Outro valor", onclick: () => { $("apoio-valor").value = ""; marcarValor(NaN); $("apoio-valor").focus(); } }));
+      $("apoio-valor").value = APOIO.valores[1];
+      marcarValor(APOIO.valores[1]);
+      $("apoio-nome").value = "";
+      $("apoio-nome").disabled = false;
+      $("apoio-anonimo").checked = false;
+      if (!$("dlg-pix").open) $("dlg-pix").showModal();
+    }
+    $("apoio-valor").addEventListener("input", () => marcarValor(Number(String($("apoio-valor").value).replace(",", "."))));
+    $("apoio-anonimo").addEventListener("change", () => { $("apoio-nome").disabled = $("apoio-anonimo").checked; });
+    $("apoio-manual").addEventListener("click", () => abrirPixManual());
+
+    async function mensagemDaFuncao(error) {
+      try { const j = await error.context.json(); if (j && j.erro) return j.erro; } catch (e) { /* usa a mensagem padrão */ }
+      return "Não foi possível gerar o Pix agora. Tente de novo em instantes.";
+    }
+    $("apoio-gerar").addEventListener("click", async () => {
+      const botao = $("apoio-gerar");
+      const mostrarErro = (t) => { $("apoio-erro").textContent = t; };
+      mostrarErro("");
+      const valor = Math.round(Number(String($("apoio-valor").value).replace(",", ".")) * 100) / 100;
+      if (!(valor >= 1 && valor <= 1000)) return mostrarErro("Escolha um valor entre R$ 1,00 e R$ 1.000,00.");
+      const anonimo = $("apoio-anonimo").checked;
+      const nome = anonimo ? "" : $("apoio-nome").value.trim();
+      botao.disabled = true;
+      botao.textContent = "Gerando…";
+      let resp = null, falha = "";
+      try {
+        const { data, error } = await db.functions.invoke("criar-apoio", { body: { valor, nome, anonimo } });
+        if (error) falha = await mensagemDaFuncao(error); else resp = data;
+      } catch (e) { falha = "Sem conexão. Verifique a internet e tente de novo."; }
+      if (!resp || !resp.checkout_url) {
+        botao.disabled = false;
+        botao.textContent = "Gerar Pix";
+        $("apoio-manual").classList.toggle("oculto", !pixAtivo());
+        return mostrarErro(falha || "Não foi possível gerar o Pix agora. Tente de novo em instantes.");
+      }
+      await mostrarPixAuto(resp);
+    });
+
+    function statusApoio(texto, extra) {
+      $("apoio-status").replaceChildren(...[el("p", { class: "apoio-msg", text: texto }), extra].filter(Boolean));
+    }
+    async function mostrarPixAuto(r) {
+      APOIO.id = r.apoio_id;
+      APOIO.nome = r.nome || "Anônimo";
+      APOIO.valor = r.valor;
+      modoPix("auto");
+      $("pix-titulo").textContent = "☕ Pague com Pix";
+      $("pix-texto").textContent = `O checkout seguro do LivePix abrirá em outra aba. Depois do pagamento, esta janela será atualizada automaticamente. Valor: ${brl.format(r.valor)}.`;
+      $("pix-livepix").href = r.checkout_url;
+      $("pix-livepix").classList.remove("oculto");
+      $("pix-codigo").value = "";
+      $("pix-qr").replaceChildren();
+      statusApoio("⏳ Aguardando o pagamento… esta janela atualiza sozinha quando o banco confirmar.");
+      iniciarApoioPolling();
+    }
+
+    async function checarApoio() {
+      if (!APOIO.id) return;
+      try {
+        const { data, error } = await db.rpc("status_livepix", { p_id: APOIO.id });
+        if (error) return;
+        if (data === "paga") { pararApoioPolling(); apoioConfirmado(); }
+        else if (data === "cancelada") { pararApoioPolling(); statusApoio("Este Pix foi cancelado. Feche esta janela e gere outro se quiser apoiar."); }
+      } catch (e) { /* tenta de novo no próximo ciclo */ }
+    }
+    function iniciarApoioPolling() {
+      pararApoioPolling();
+      const inicio = Date.now();
+      APOIO.timer = setInterval(() => {
+        if (Date.now() - inicio > APOIO.maxMin * 60000) {
+          pararApoioPolling();
+          statusApoio("Se você já pagou, seu apoio entra no ranking assim que o banco confirmar.");
+          return;
+        }
+        checarApoio();
+      }, APOIO.pollMs);
+    }
+    // Voltou do app do banco: confere na hora, sem esperar o próximo ciclo
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && APOIO.timer) checarApoio(); });
+    $("dlg-pix").addEventListener("close", pararApoioPolling);
+
+    function apoioConfirmado() {
+      modoPix("ok");
+      $("pix-titulo").textContent = "💜 Obrigado!";
+      const anonimo = APOIO.nome === "Anônimo";
+      statusApoio(
+        anonimo
+          ? `Apoio de ${brl.format(APOIO.valor)} confirmado. Muito obrigado! Ele entrou no ranking como Anônimo.`
+          : `Apoio de ${brl.format(APOIO.valor)} confirmado. Obrigado, ${APOIO.nome}! Você já está no ranking de apoiadores.`,
+        el("button", { type: "button", class: "btn cheio", style: "margin:14px 0 0", text: "🏆 Ver o ranking", onclick: () => { $("dlg-pix").close(); abrirRanking(); } })
+      );
+    }
+
+    $("pix-fechar").addEventListener("click", () => $("dlg-pix").close());
+    $("dlg-pix").addEventListener("click", (e) => { if (e.target === $("dlg-pix")) $("dlg-pix").close(); });
+    $("pix-copiar").addEventListener("click", async () => {
+      const campo = $("pix-codigo");
+      try { await navigator.clipboard.writeText(campo.value); }
+      catch (e) { campo.focus(); campo.select(); document.execCommand && document.execCommand("copy"); }
+      $("pix-copiar").textContent = "Copiado! ✓";
+    });
+
+    // Aviso de apoio: no máximo 1 a cada PROMO_DIAS dias, só depois de alguns segundos de uso, nunca por cima de outra janela
+    const PROMO_DIAS = 7;
+    let promoMostrado = false;
+    function agendarPromo() {
+      if (promoMostrado || !apoioAtivo()) return;
+      try {
+        const ultimo = Number(localStorage.getItem("promo_ultimo") || 0);
+        if (Date.now() - ultimo < PROMO_DIAS * 24 * 3600 * 1000) return;
+      } catch (e) {}
+      setTimeout(() => tentarPromo(0), 45000 + Math.random() * 75000);
+    }
+    function tentarPromo(tentativa) {
+      if (promoMostrado || !estado.usuarioId) return;
+      if (document.hidden || document.querySelector("dialog[open]")) {
+        if (tentativa < 6) setTimeout(() => tentarPromo(tentativa + 1), 30000);
+        return;
+      }
+      promoMostrado = true;
+      try { localStorage.setItem("promo_ultimo", String(Date.now())); } catch (e) {}
+      $("promo-titulo").textContent = "☕ Gostando do Contei-Gastos?";
+      $("promo-texto").textContent = "O app é feito de forma independente e é gratuito. Se ele te ajuda, você pode apoiar com qualquer valor por Pix e entrar no ranking de apoiadores.";
+      $("promo-ok").textContent = "Apoiar com Pix";
+      $("promo-ok").onclick = () => { $("dlg-promo").close(); abrirPix(); };
+      $("dlg-promo").showModal();
+    }
+    $("promo-fechar").addEventListener("click", () => $("dlg-promo").close());
+    $("dlg-promo").addEventListener("click", (e) => { if (e.target === $("dlg-promo")) $("dlg-promo").close(); });
+
+    // ================= RANKING DE APOIADORES =================
+    // O ranking LivePix inclui apenas apoios confirmados na tabela privada "apoios_livepix".
+    // O site lê a RPC "ranking_livepix", nunca a tabela diretamente.
+    const RANKING = { mostrarValores: true };   // false = mostra só a posição e o nome
+    async function abrirRanking() {
+      const lista = $("ranking-lista");
+      lista.replaceChildren(el("li", { class: "vazio", text: "Carregando…" }));
+      $("ranking-apoiar").classList.toggle("oculto", !apoioAtivo());
+      if (!$("dlg-ranking").open) $("dlg-ranking").showModal();
+      let dados = null;
+      try {
+        const { data, error } = await db.rpc("ranking_livepix");
+        if (!error && Array.isArray(data)) dados = data;
+      } catch (e) { /* sem rede ou sem a função: mostra o aviso abaixo */ }
+      lista.replaceChildren();
+      if (!dados) { lista.append(el("li", { class: "vazio", text: "O ranking não está disponível agora. Tente de novo mais tarde." })); return; }
+      if (!dados.length) { lista.append(el("li", { class: "vazio", text: "Ainda não há apoiadores. Que tal ser o primeiro? ☕" })); return; }
+      const medalhas = ["🥇", "🥈", "🥉"];
+      dados.forEach((d, i) => lista.append(
+        el("li", { class: "rank-item" },
+          el("span", { class: "rank-pos", text: medalhas[i] || `${i + 1}º` }),
+          el("span", { class: "rank-nome", text: d.doador }),
+          RANKING.mostrarValores ? el("span", { class: "rank-valor", text: brl.format(Number(d.total) || 0) }) : null)
+      ));
+    }
+    $("ranking-fechar").addEventListener("click", () => $("dlg-ranking").close());
+    $("dlg-ranking").addEventListener("click", (e) => { if (e.target === $("dlg-ranking")) $("dlg-ranking").close(); });
+    $("ranking-apoiar").addEventListener("click", () => { $("dlg-ranking").close(); abrirPix(); });
+
+    // ================= BAIXAR O APP =================
+    (function () {
+      const dlg = $("dlg-baixar");
+      const instalado = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+      if (instalado) document.querySelectorAll(".btn-baixar").forEach((b) => b.closest(".caixa-baixar").classList.add("oculto"));
+
+      const ehIphone = /iphone|ipad|ipod/i.test(navigator.userAgent);
+      let promptPwa = null;
+      window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptPwa = e; });
+
+      function aba(so) {
+        $("baixar-android").classList.toggle("oculto", so !== "android");
+        $("baixar-iphone").classList.toggle("oculto", so !== "iphone");
+        dlg.querySelectorAll(".baixar-abas button").forEach((b) => b.classList.toggle("ativa", b.dataset.so === so));
+      }
+
+      function montarAndroid() {
+        const play = $("btn-play");
+        if (LINKS.playStore) {
+          play.href = LINKS.playStore;
+          play.removeAttribute("aria-disabled");
+          play.textContent = "Baixar na Google Play";
+          $("android-nota").textContent = "Baixe o app direto na Google Play.";
+        } else {
+          play.removeAttribute("href");
+          play.setAttribute("aria-disabled", "true");
+          play.textContent = "Em breve na Google Play";
+          $("android-nota").textContent = "O app ainda não está na Google Play. Enquanto isso, você pode instalar pelo Chrome: toque nos três pontinhos (⋮) e em “Instalar app” ou “Adicionar à tela inicial”.";
+        }
+        $("btn-instalar-pwa").classList.toggle("oculto", !promptPwa);
+      }
+
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest(".btn-baixar")) return;
+        montarAndroid();
+        aba(ehIphone ? "iphone" : "android");
+        dlg.showModal();
+      });
+      dlg.querySelectorAll(".baixar-abas button").forEach((b) => b.addEventListener("click", () => aba(b.dataset.so)));
+      $("baixar-fechar").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      $("btn-instalar-pwa").addEventListener("click", async () => {
+        if (!promptPwa) return;
+        promptPwa.prompt();
+        await promptPwa.userChoice.catch(() => {});
+        promptPwa = null;
+        dlg.close();
+      });
+    })();
+
+    // ================= ANÚNCIOS =================
+    function renderAds() {
+      const caixas = document.querySelectorAll(".anuncio");
+      if (!ADS.ativo) { caixas.forEach((c) => c.classList.add("oculto")); return; }
+
+      if (!document.getElementById("script-ads")) {
+        const s = document.createElement("script");
+        s.id = "script-ads";
+        s.async = true;
+        s.crossOrigin = "anonymous";
+        s.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADS.cliente}`;
+        document.head.append(s);
+      }
+      caixas.forEach((box) => {
+        box.classList.remove("oculto");
+        if (box.dataset.pronto) return;
+        box.dataset.pronto = "1";
+        const ins = document.createElement("ins");
+        ins.className = "adsbygoogle";
+        ins.style.display = "block";
+        ins.setAttribute("data-ad-client", ADS.cliente);
+        ins.setAttribute("data-ad-slot", ADS.slot);
+        ins.setAttribute("data-ad-format", "auto");
+        ins.setAttribute("data-full-width-responsive", "true");
+        box.append(ins);
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+      });
+    }
+  </script>
+  <script>
+    // ================= ENTRADAS E CONTAS A VENCER =================
+    const MSG_SQL = "Falta ligar esta guia no banco de dados: rode o SQL de entradas e contas no Supabase (SQL Editor) e recarregue.";
+
+    function entradasDoMes() { return estado.entradas.filter((e) => e.data_entrada.slice(0, 7) === chaveMes()); }
+
+    async function carregarEntradasContas() {
+      const [e, c] = await Promise.all([
+        db.from("entradas").select("*").order("data_entrada", { ascending: false }),
+        db.from("contas").select("*").eq("paga", false).order("vencimento", { ascending: true }),
+      ]);
+      estado.semTabelas = !!(e.error || c.error);
+      estado.entradas = e.data || [];
+      estado.contas = c.data || [];
+    }
+
+    function renderEntradas() {
+      const lista = entradasDoMes();
+      $("entradas-total").textContent = brl.format(somaValores(lista));
+      $("entradas-qtd").textContent = `${lista.length} entrada(s) no mês`;
+      const ul = $("lista-entradas");
+      ul.innerHTML = "";
+      if (estado.semTabelas) return ul.append(el("li", { class: "vazio", text: MSG_SQL }));
+      if (!lista.length) return ul.append(el("li", { class: "vazio", text: "Nenhuma entrada neste mês. Toque em “+ Nova entrada”." }));
+      lista.forEach((e) => ul.append(
+        el("li", { class: "item" },
+          el("div", { class: "item-info" },
+            el("strong", { text: e.descricao }),
+            el("small", { text: `${e.tipo === "salario" ? "Salário" : "Por fora"} · ${dataBR(e.data_entrada)}${e.recorrente_id ? " · 🔁 Recorrente" : ""}` })),
+          el("div", { class: "item-dir" },
+            el("span", { class: "valor", style: "color:var(--ok)", text: "+ " + brl.format(e.valor) }),
+            el("div", { class: "acoes" }, el("button", { class: "btn perigo peq", text: "Excluir", onclick: () => excluirEntrada(e) }))))
+      ));
+    }
+
+    function statusConta(c) {
+      const d = Math.round((new Date(c.vencimento + "T00:00:00") - new Date(hojeISO() + "T00:00:00")) / 86400000);
+      if (d < 0) return { txt: `Vencida há ${-d} dia(s)`, cls: "g-vencida" };
+      if (d === 0) return { txt: "Vence hoje", cls: "g-alerta" };
+      if (d <= 7) return { txt: `Vence em ${d} dia(s)`, cls: "g-alerta" };
+      return { txt: `Vence em ${d} dias`, cls: "g-ok" };
+    }
+
+    function renderContas() {
+      const lista = estado.contas.filter((c) => !c.paga);
+      $("contas-total").textContent = brl.format(somaValores(lista));
+      $("contas-qtd").textContent = `${lista.length} conta(s) em aberto`;
+      const ul = $("lista-contas");
+      ul.innerHTML = "";
+      if (estado.semTabelas) return ul.append(el("li", { class: "vazio", text: MSG_SQL }));
+      if (!lista.length) return ul.append(el("li", { class: "vazio", text: "Nenhuma conta a vencer. Toque em “+ Nova conta a vencer”." }));
+      lista.forEach((c) => {
+        const st = statusConta(c);
+        ul.append(
+          el("li", { class: "item " + st.cls },
+            el("div", { class: "item-info" },
+              el("strong", { text: c.descricao }),
+              el("small", { text: `Vence em ${dataBR(c.vencimento)}` }),
+              el("span", { class: "selo", text: st.txt })),
+            el("div", { class: "item-dir" },
+              el("span", { class: "valor", text: brl.format(c.valor) }),
+              el("div", { class: "acoes" },
+                el("button", { class: "btn peq", text: "Marcar como paga", onclick: () => pagarConta(c) }),
+                el("button", { class: "btn perigo peq", text: "Excluir", onclick: () => excluirConta(c) }))))
+        );
+      });
+    }
+
+    async function excluirEntrada(e) {
+      if (!confirm(`Excluir a entrada “${e.descricao}”?`)) return;
+      const { error } = await db.from("entradas").delete().eq("id", e.id);
+      if (error) return alert("Erro ao excluir: " + error.message);
+      await carregarEntradasContas(); renderTudo();
+    }
+
+    async function excluirConta(c) {
+      if (!confirm(`Excluir a conta “${c.descricao}”?`)) return;
+      const { error } = await db.from("contas").delete().eq("id", c.id);
+      if (error) return alert("Erro ao excluir: " + error.message);
+      await carregarEntradasContas(); renderTudo();
+    }
+
+    // Ao pagar, a conta vira um gasto de hoje (categoria "Contas fixas", se existir).
+    async function pagarConta(c) {
+      if (!confirm(`Marcar “${c.descricao}” como paga hoje? Ela entra nos seus gastos.`)) return;
+      const cat = estado.categorias.find((x) => x.nome === "Contas fixas");
+      const { error } = await db.from("compras").insert({
+        produto: c.descricao, valor: Number(c.valor), data_compra: hojeISO(),
+        categoria: cat ? cat.nome : null, observacao: `Conta paga (venc. ${dataBR(c.vencimento)})`,
+      });
+      if (error) return alert("Erro ao registrar o gasto: " + error.message);
+      const { error: e2 } = await db.from("contas").update({ paga: true, paga_em: hojeISO() }).eq("id", c.id);
+      if (e2) return alert("O gasto foi registrado, mas não consegui marcar a conta como paga: " + e2.message);
+      await carregarCompras(); await carregarEntradasContas(); renderTudo();
+    }
+
+    $("btn-nova-entrada").addEventListener("click", () => {
+      $("form-entrada").reset(); $("e-data").value = hojeISO(); atualizarRec("e"); $("dlg-entrada").showModal();
+    });
+    $("btn-nova-conta").addEventListener("click", () => {
+      $("form-conta").reset(); $("c-venc").value = hojeISO(); $("dlg-conta").showModal();
+    });
+
+    $("form-entrada").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const tipoSel = $("e-tipo").value;
+      const dados = { tipo: tipoSel, descricao: $("e-desc").value.trim() || (tipoSel === "salario" ? "Salário" : "Entrada extra"), valor: Number($("e-valor").value), data_entrada: $("e-data").value };
+      let recId = null;
+      if ($("e-rec").checked) {
+        const rec = await criarRecorrente({ tipo: "entrada", descricao: dados.descricao, valor: dados.valor, dataIni: dados.data_entrada, fim: $("e-rec-fim").value || null, entradaTipo: dados.tipo });
+        if (!rec) return;
+        recId = rec.id;
+        dados.recorrente_id = rec.id;
+        dados.mes_ref = dados.data_entrada.slice(0, 7);
+      }
+      const { error } = await db.from("entradas").insert(dados);
+      if (error && recId) await removerRecorrente(recId);
+      if (error) return alert("Erro ao salvar: " + error.message + (estado.semTabelas ? "\n\n" + MSG_SQL : ""));
+      const [a, m] = dados.data_entrada.split("-");
+      estado.mes = { ano: Number(a), mes: Number(m) - 1 };
+      $("dlg-entrada").close();
+      await carregarEntradasContas(); renderTudo();
+    });
+
+    $("form-conta").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const dados = { descricao: $("c-desc").value.trim(), valor: Number($("c-valor").value), vencimento: $("c-venc").value };
+      const { error } = await db.from("contas").insert(dados);
+      if (error) return alert("Erro ao salvar: " + error.message + (estado.semTabelas ? "\n\n" + MSG_SQL : ""));
+      $("dlg-conta").close();
+      await carregarEntradasContas(); renderTudo();
+    });
+
+    // ================= RECORRENTES =================
+    const MSG_SQL_REC = "Falta ligar os recorrentes no banco de dados: rode o SQL da v17 no Supabase (SQL Editor) e recarregue.";
+    estado.recorrentes = [];
+    estado.semRecorrentes = false;
+
+    function dataDoMes(ano, mes1, dia) {
+      const ultimo = new Date(ano, mes1, 0).getDate();
+      return `${ano}-${String(mes1).padStart(2, "0")}-${String(Math.min(dia, ultimo)).padStart(2, "0")}`;
+    }
+
+    function atualizarRec(p) {
+      const ligado = $(p + "-rec").checked;
+      $(p + "-rec-extra").classList.toggle("oculto", !ligado);
+      const data = $(p + "-data").value;
+      $(p + "-rec-ajuda").textContent = data
+        ? `Lança sozinho todo dia ${Number(data.slice(8, 10))} de cada mês (em mês mais curto, vai no último dia).`
+        : "";
+    }
+    ["f", "e"].forEach((p) => {
+      $(p + "-rec").addEventListener("change", () => atualizarRec(p));
+      $(p + "-data").addEventListener("change", () => atualizarRec(p));
+    });
+
+    async function carregarRecorrentes() {
+      const { data, error } = await db.from("recorrentes").select("*").order("created_at", { ascending: false });
+      estado.semRecorrentes = !!error;
+      estado.recorrentes = data || [];
+    }
+
+    async function criarRecorrente({ tipo, descricao, valor, dataIni, fim, categoria = null, loja = null, entradaTipo = null }) {
+      if (fim && fim < dataIni) { alert("A data final precisa ser depois da data inicial."); return null; }
+      const { data, error } = await db.from("recorrentes").insert({
+        tipo, descricao, valor, dia: Number(dataIni.slice(8, 10)), inicio: dataIni, fim: fim || null,
+        categoria, loja, entrada_tipo: entradaTipo, ultimo_mes: dataIni.slice(0, 7),
+      }).select().single();
+      if (error) { alert("Erro ao criar a repetição: " + error.message + (estado.semRecorrentes ? "\n\n" + MSG_SQL_REC : "")); return null; }
+      estado.recorrentes.unshift(data);
+      return data;
+    }
+
+    async function removerRecorrente(id) {
+      await db.from("recorrentes").delete().eq("id", id);
+      estado.recorrentes = estado.recorrentes.filter((r) => r.id !== id);
+    }
+
+    // Lança os meses que já "venceram" desde a última vez. A primeira ocorrência é salva junto com o formulário;
+    // aqui entram as seguintes. Um índice único (recorrente_id + mes_ref) impede duplicar, mesmo com dois aparelhos abertos.
+    let gerandoRec = false;
+    async function gerarRecorrentes() {
+      if (gerandoRec || estado.semRecorrentes) return false;
+      gerandoRec = true;
+      let criou = false;
+      try {
+        const hoje = hojeISO();
+        for (const r of estado.recorrentes.filter((x) => x.ativo)) {
+          let [ano, mes] = (r.ultimo_mes || r.inicio.slice(0, 7)).split("-").map(Number);
+          if (r.ultimo_mes && ++mes > 12) { mes = 1; ano++; }
+          const linhas = [];
+          let ultimo = r.ultimo_mes || null;
+          let encerrou = false;
+          for (let n = 0; n < 60; n++) {
+            const data = dataDoMes(ano, mes, r.dia);
+            const chave = `${ano}-${String(mes).padStart(2, "0")}`;
+            if (data > hoje) break;
+            if (r.fim && data > r.fim) { encerrou = true; break; }
+            if (data >= r.inicio) {
+              linhas.push(r.tipo === "gasto"
+                ? { produto: r.descricao, valor: Number(r.valor), data_compra: data, categoria: r.categoria || null, loja: r.loja || null, observacao: "🔁 Recorrente", recorrente_id: r.id, mes_ref: chave }
+                : { tipo: r.entrada_tipo || "extra", descricao: r.descricao, valor: Number(r.valor), data_entrada: data, recorrente_id: r.id, mes_ref: chave });
+            }
+            ultimo = chave;
+            if (++mes > 12) { mes = 1; ano++; }
+          }
+          if (linhas.length) {
+            const { error } = await db.from(r.tipo === "gasto" ? "compras" : "entradas")
+              .upsert(linhas, { onConflict: "recorrente_id,mes_ref", ignoreDuplicates: true });
+            if (error) {
+              console.error("Recorrente não lançado:", error);
+              if (!estado.avisoRec) { estado.avisoRec = true; alert("Não consegui lançar os recorrentes: " + error.message); }
+              continue;
+            }
+            criou = true;
+          }
+          const patch = {};
+          if (ultimo !== r.ultimo_mes) patch.ultimo_mes = ultimo;
+          if (encerrou) patch.ativo = false;
+          if (Object.keys(patch).length) {
+            const { error } = await db.from("recorrentes").update(patch).eq("id", r.id);
+            if (!error) Object.assign(r, patch);
+          }
+        }
+      } finally { gerandoRec = false; }
+      return criou;
+    }
+
+    function renderRecorrentes() {
+      const ul = $("lista-recorrentes");
+      ul.innerHTML = "";
+      if (estado.semRecorrentes) return ul.append(el("li", { class: "vazio", text: MSG_SQL_REC }));
+      if (!estado.recorrentes.length) return ul.append(el("li", { class: "vazio", text: "Nada recorrente ainda. Ao criar um gasto ou entrada, marque “Repetir todo mês”." }));
+      estado.recorrentes.forEach((r) => {
+        const gasto = r.tipo === "gasto";
+        ul.append(
+          el("li", { class: "item" + (r.ativo ? "" : " rec-pausada") },
+            el("div", { class: "item-info" },
+              el("strong", { text: r.descricao }),
+              el("small", { text: `${gasto ? "Gasto" : "Entrada"} · todo dia ${r.dia}${r.fim ? " · até " + dataBR(r.fim) : ""}` }),
+              el("span", { class: "selo", text: r.ativo ? "Ativa" : "Pausada" })),
+            el("div", { class: "item-dir" },
+              el("span", { class: "valor", style: gasto ? "" : "color:var(--ok)", text: (gasto ? "" : "+ ") + brl.format(r.valor) }),
+              el("div", { class: "acoes" },
+                el("button", { class: "btn sec peq", text: r.ativo ? "Pausar" : "Retomar", onclick: () => alternarRecorrente(r) }),
+                el("button", { class: "btn perigo peq", text: "Excluir", onclick: () => excluirRecorrente(r) }))))
+        );
+      });
+    }
+
+    async function alternarRecorrente(r) {
+      const ativar = !r.ativo;
+      const patch = { ativo: ativar };
+      if (ativar) { // retomar não lança os meses em que ficou pausada
+        const [a, m] = hojeISO().split("-").map(Number);
+        const ref = dataDoMes(a, m, r.dia) > hojeISO() ? new Date(a, m - 2, 1) : new Date(a, m - 1, 1);
+        patch.ultimo_mes = chaveDe(ref.getFullYear(), ref.getMonth());
+      }
+      const { error } = await db.from("recorrentes").update(patch).eq("id", r.id);
+      if (error) return alert("Erro ao atualizar: " + error.message);
+      await carregarRecorrentes();
+      if (ativar && await gerarRecorrentes()) { await carregarCompras(); await carregarEntradasContas(); renderTudo(); }
+      renderRecorrentes();
+    }
+
+    async function excluirRecorrente(r) {
+      if (!confirm(`Parar e excluir a repetição “${r.descricao}”? O que já foi lançado continua nas listas.`)) return;
+      const { error } = await db.from("recorrentes").delete().eq("id", r.id);
+      if (error) return alert("Erro ao excluir: " + error.message);
+      await carregarRecorrentes();
+      renderRecorrentes();
+      await carregarCompras(); await carregarEntradasContas(); renderTudo();
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest(".btn-recorrentes")) { renderRecorrentes(); $("dlg-recorrentes").showModal(); }
+    });
+    $("rec-fechar").addEventListener("click", () => $("dlg-recorrentes").close());
+    $("dlg-recorrentes").addEventListener("click", (e) => { if (e.target === $("dlg-recorrentes")) $("dlg-recorrentes").close(); });
+
+    // Se o app ficar aberto de um dia para o outro, confere de novo ao voltar para a aba
+    let ultimaConferenciaRec = hojeISO();
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState !== "visible" || !estado.usuarioId || ultimaConferenciaRec === hojeISO()) return;
+      ultimaConferenciaRec = hojeISO();
+      if (await gerarRecorrentes()) { await carregarCompras(); await carregarEntradasContas(); renderTudo(); }
+    });
+
+    // ================= NOVIDADES =================
+    // Para publicar uma versão nova: acrescente um bloco NO TOPO desta lista e troque VERSAO_SITE lá em cima.
+    const NOVIDADES = [
+      {
+        versao: "v18", data: "2026-12-04",
+        itens: [
+          { ico: "✏️", titulo: "Descrição da entrada é opcional", texto: "Ao registrar uma entrada, não precisa mais escrever a descrição: se deixar em branco, o Contei usa o tipo (Salário ou Entrada extra)." },
+        ],
+      },
+      {
+        versao: "v17", data: "2026-12-04",
+        itens: [
+          { ico: "🔁", titulo: "Gastos e entradas recorrentes", texto: "Marque “Repetir todo mês” ao criar um gasto (aluguel, assinatura) ou uma entrada (salário). O Contei lança sozinho no dia combinado. Dá para pausar, retomar ou excluir em “Recorrentes”." },
+          { ico: "💡", titulo: "Sugestões mais simples", texto: "Não pede mais e-mail e o envio foi corrigido. O botão ficou discreto no rodapé do app." },
+          { ico: "🆕", titulo: "Tela de novidades", texto: "Esta tela mostra o que mudou em cada versão. Ela abre sozinha uma vez a cada atualização e fica sempre no rodapé, em “Novidades”." },
+        ],
+      },
+    ];
+
+    function abrirNovidades() {
+      const box = $("nov-lista");
+      box.innerHTML = "";
+      NOVIDADES.forEach((v) => box.append(
+        el("div", { class: "nov-versao" },
+          el("h3", {}, el("span", { text: v.versao }), el("small", { text: dataBR(v.data) })),
+          ...v.itens.map((i) => el("div", { class: "nov-item" },
+            el("div", { class: "nov-ico", text: i.ico }),
+            el("div", {}, el("strong", { text: i.titulo }), el("span", { text: i.texto })))))
+      ));
+      $("dlg-novidades").showModal();
+    }
+    document.addEventListener("click", (e) => {
+      if (e.target.closest && e.target.closest(".link-novidades")) { e.preventDefault(); abrirNovidades(); }
+    });
+    $("nov-fechar").addEventListener("click", () => $("dlg-novidades").close());
+    $("dlg-novidades").addEventListener("click", (e) => { if (e.target === $("dlg-novidades")) $("dlg-novidades").close(); });
+
+    // Abre sozinha uma vez por versão, só para quem está logado e se nenhuma outra janela estiver aberta
+    function mostrarNovidadesUmaVez() {
+      try {
+        if (localStorage.getItem("contei_novidades_vista") === VERSAO_SITE) return;
+        localStorage.setItem("contei_novidades_vista", VERSAO_SITE);
+      } catch (e) { return; }
+      setTimeout(() => { if (!document.querySelector("dialog[open]")) abrirNovidades(); }, 900);
+    }
+  </script>
+</body>
+</html>
