@@ -1,3 +1,1 @@
-# Depois que sua conta do Google AdSense for aprovada, troque a linha abaixo
-# pelo seu ID (formato pub-0000000000000000) e apague o "#" do começo.
-# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+google.com, pub-8230273272752766, DIRECT, f08c47fec0942fa0

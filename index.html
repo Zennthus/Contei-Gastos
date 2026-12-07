@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- Google AdSense: código de verificação do site -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8230273272752766" crossorigin="anonymous"></script>
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#181b22" media="(prefers-color-scheme: dark)">
   <meta name="mobile-web-app-capable" content="yes">
@@ -219,6 +221,12 @@
     #pix-codigo { font-size: 13px; resize: none; }
     #pix-paguei { margin-top: 12px; }
 
+    /* Idioma */
+    .campo-idioma { display: grid; gap: 4px; margin: 0 0 10px; }
+    .campo-idioma label { font-size: .85rem; color: var(--suave); }
+    .campo-idioma select { width: 100%; }
+    html[dir="rtl"] .login-fechar { right: auto; left: 8px; }
+    html[dir="rtl"] body { text-align: right; }
     /* Recorrentes e novidades */
     .rec-pausada { opacity: .6; }
     .bloco-rec { display: grid; gap: 8px; }
@@ -332,6 +340,11 @@
       <p class="sub" id="login-sub">Entre ou crie sua conta para continuar.</p>
       <form id="form-auth">
         <p id="aviso-privado" class="aviso-privado oculto">🔒 Seus gastos não são dados públicos.</p>
+        <div class="campo-idioma">
+          <label for="sel-idioma">🌐 Language / Idioma</label>
+          <select id="sel-idioma"></select>
+          <p class="nota-campo oculto" id="nota-idioma">Você pode mudar o idioma depois em Configurações.</p>
+        </div>
         <input type="email" id="email" placeholder="E-mail" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required>
         <input type="password" id="senha" placeholder="Senha (mín. 6 caracteres)" minlength="6" autocomplete="current-password" required>
         <div id="bloco-whats" class="oculto">
@@ -360,6 +373,7 @@
     <div class="baixar-corpo">
       <h2 style="margin:0 0 4px;font-size:1.15rem">Termos e Condições</h2>
       <p class="baixar-nota" style="margin-bottom:10px">Versão <span id="termos-versao"></span> · atualizado em 04/12/2026</p>
+      <p class="baixar-nota oculto" id="termos-aviso" style="margin-bottom:10px">Os Termos e Condições estão disponíveis apenas em português.</p>
       <div class="termos-texto">
         <h3>1. Seus gastos não são dados públicos</h3>
         <p>Tudo o que você lança no Contei-Gastos (gastos, entradas, contas e notas anexadas) fica ligado à sua conta e não é exibido para outros usuários. Não vendemos seus dados e não os divulgamos publicamente.</p>
@@ -587,7 +601,7 @@
         <h2>🔁 Recorrentes</h2>
         <button type="button" class="btn sec peq" id="rec-fechar">Fechar</button>
       </div>
-      <p class="baixar-nota" style="margin:0 0 12px">Gastos e entradas que se repetem todo mês (aluguel, salário, assinaturas) são lançados sozinhos no dia combinado. Ao excluir, o que já foi lançado continua nas suas listas.</p>
+      <p class="baixar-nota" style="margin:0 0 12px">Gastos e entradas que se repetem todo mês (aluguel, salário, assinaturas) são lançados sozinhos no dia combinado. Ao excluir, o que já foi lançado continua nas listas.</p>
       <ul id="lista-recorrentes" class="lista"></ul>
     </div>
   </dialog>
@@ -737,6 +751,165 @@
     </div>
   </dialog>
 
+  <script src="idiomas.js"></script>
+  <script>
+    // ================= IDIOMAS =================
+    // O app é escrito em português. Para os outros idiomas, cada texto é trocado pelo equivalente do idiomas.js
+    // (na tela, nos avisos e nas confirmações). Texto sem tradução continua em português.
+    const IDIOMAS = [
+      { id: "pt", nome: "Português", tag: "pt-BR" }, { id: "en", nome: "English", tag: "en-US" },
+      { id: "es", nome: "Español", tag: "es" }, { id: "zh", nome: "中文", tag: "zh-CN" },
+      { id: "hi", nome: "हिन्दी", tag: "hi-IN" }, { id: "ru", nome: "Русский", tag: "ru-RU" },
+      { id: "ar", nome: "العربية", tag: "ar-u-nu-latn" }, { id: "fr", nome: "Français", tag: "fr-FR" },
+      { id: "bn", nome: "বাংলা", tag: "bn-u-nu-latn" },
+    ];
+    let IDIOMA = "pt";
+    const LOC = () => (IDIOMAS.find((i) => i.id === IDIOMA) || IDIOMAS[0]).tag;
+    const I18N_TABELAS = {};
+    function tabelaIdioma(id) {
+      if (I18N_TABELAS[id]) return I18N_TABELAS[id];
+      const D = window.CONTEI_I18N || { cols: ["pt"], rows: [] };
+      const col = D.cols.indexOf(id);
+      const exato = new Map(), modelos = [];
+      if (col > 0) {
+        D.rows.forEach((r) => {
+          const pt = r[0], alvo = r[col];
+          if (!alvo) return;
+          if (pt.indexOf("{") === -1) { exato.set(pt, alvo); return; }
+          const partes = pt.split(/\{\d*\}/);
+          const re = new RegExp("^" + partes.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("([\\s\\S]+?)") + "$");
+          modelos.push({ re, alvo, tam: partes.join("").length });
+        });
+        modelos.sort((a, b) => b.tam - a.tam);
+      }
+      return (I18N_TABELAS[id] = { exato, modelos });
+    }
+    function buscarTraducao(nucleo, tab) {
+      const e = tab.exato.get(nucleo);
+      if (e !== undefined) return e;
+      for (const m of tab.modelos) {
+        const r = nucleo.match(m.re);
+        if (!r) continue;
+        let seq = 0;
+        return m.alvo.replace(/\{(\d*)\}/g, (_, k) => { const v = r[k ? Number(k) : ++seq]; return v === undefined ? "" : v; });
+      }
+      return null;
+    }
+    // Traduz um texto (ou uma frase com partes separadas por " · ")
+    function tx(texto, id = IDIOMA) {
+      if (id === "pt" || !texto || typeof texto !== "string") return texto;
+      const m = texto.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      const nucleo = m[2].replace(/\s+/g, " ");
+      if (!nucleo) return texto;
+      const tab = tabelaIdioma(id);
+      let r = tab.exato.get(nucleo);
+      if (r === undefined) {
+        r = null;
+        // frases com partes separadas por " · ": traduz cada parte
+        if (nucleo.indexOf(" · ") > -1) {
+          let mudou = false;
+          const partes = nucleo.split(" · ").map((p) => { const t = buscarTraducao(p, tab); if (t !== null) mudou = true; return t === null ? p : t; });
+          if (mudou) r = partes.join(" · ");
+        }
+        if (r === null) r = buscarTraducao(nucleo, tab);
+      }
+      return r === null ? texto : m[1] + r + m[3];
+    }
+
+    const ORIG_TEXTO = new WeakMap();
+    const TAGS_SEM_TRADUCAO = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, NOSCRIPT: 1 };
+    function traduzirTexto(no) {
+      // nunca mexe em código (script/style) nem no que a pessoa digitou (textarea)
+      if (!no.parentNode || TAGS_SEM_TRADUCAO[no.parentNode.tagName]) return;
+      const atual = no.nodeValue, ant = ORIG_TEXTO.get(no);
+      const orig = ant && ant.t === atual ? ant.o : atual;
+      const saida = IDIOMA === "pt" ? orig : tx(orig);
+      if (saida !== atual) no.nodeValue = saida;
+      ORIG_TEXTO.set(no, { o: orig, t: saida });
+    }
+    const ATRIBUTOS_TRAD = ["placeholder", "title", "aria-label", "alt"];
+    function traduzirAtributos(elem) {
+      if (!elem.getAttribute) return;
+      const reg = elem.__i18n || (elem.__i18n = {});
+      ATRIBUTOS_TRAD.forEach((a) => {
+        if (!elem.hasAttribute(a)) return;
+        const atual = elem.getAttribute(a), ant = reg[a];
+        const orig = ant && ant.t === atual ? ant.o : atual;
+        const saida = IDIOMA === "pt" ? orig : tx(orig);
+        if (saida !== atual) elem.setAttribute(a, saida);
+        reg[a] = { o: orig, t: saida };
+      });
+    }
+    function traduzirArvore(raiz) {
+      if (!raiz) return;
+      if (raiz.nodeType === 3) return traduzirTexto(raiz);
+      if (raiz.nodeType !== 1) return;
+      const tag = raiz.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA") return;
+      traduzirAtributos(raiz);
+      const andador = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+      let n = andador.nextNode();
+      while (n) {
+        if (n.nodeType === 3) {
+          const pai = n.parentNode && n.parentNode.tagName;
+          if (pai !== "SCRIPT" && pai !== "STYLE" && pai !== "TEXTAREA") traduzirTexto(n);
+        } else if (n.tagName !== "SCRIPT" && n.tagName !== "STYLE") traduzirAtributos(n);
+        n = andador.nextNode();
+      }
+    }
+    const observador = new MutationObserver((muts) => {
+      for (const mu of muts) {
+        if (mu.type === "characterData") traduzirTexto(mu.target);
+        else mu.addedNodes.forEach((n) => traduzirArvore(n));
+      }
+    });
+    function iniciarObservador() { observador.observe(document.documentElement, { subtree: true, childList: true, characterData: true }); }
+
+    // alert/confirm também passam pela tradução
+    const _alert = window.alert.bind(window), _confirm = window.confirm.bind(window);
+    window.alert = (t) => _alert(tx(String(t)));
+    window.confirm = (t) => _confirm(tx(String(t)));
+    const _prompt = window.prompt.bind(window);
+    window.prompt = (t, v) => _prompt(tx(String(t)), v);
+
+    function idiomaDoAparelho() {
+      const lista = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]);
+      for (const l of lista) {
+        const base = String(l).toLowerCase().split("-")[0];
+        if (IDIOMAS.some((i) => i.id === base)) return base;
+      }
+      return "en";
+    }
+    function idiomaSalvo() { try { return localStorage.getItem("contei_idioma"); } catch (e) { return null; } }
+
+    function preencherSeletoresIdioma() {
+      ["sel-idioma", "cfg-idioma"].forEach((id) => {
+        const s = document.getElementById(id);
+        if (!s) return;
+        if (!s.options.length) IDIOMAS.forEach((i) => { const o = document.createElement("option"); o.value = i.id; o.textContent = i.nome; s.append(o); });
+        s.value = IDIOMA;
+      });
+    }
+    function setIdioma(id, opcoes = {}) {
+      if (!IDIOMAS.some((i) => i.id === id)) id = "en";
+      IDIOMA = id;
+      const cfg = IDIOMAS.find((i) => i.id === id);
+      document.documentElement.lang = cfg.tag.replace(/-u-.*$/, "");
+      document.documentElement.dir = id === "ar" ? "rtl" : "ltr";
+      if (opcoes.guardar !== false) { try { localStorage.setItem("contei_idioma", id); } catch (e) {} }
+      preencherSeletoresIdioma();
+      traduzirArvore(document.body);
+      const aviso = document.getElementById("termos-aviso");
+      if (aviso) aviso.classList.toggle("oculto", id === "pt");
+      // datas, meses e valores são montados pelas telas: desenha de novo no idioma novo
+      if (opcoes.redesenhar !== false) { try { if (typeof renderTudo === "function") renderTudo(); } catch (e) {} try { if (typeof renderApoio === "function" && estado.usuarioId) renderApoio(); } catch (e) {} }
+    }
+    IDIOMA = idiomaSalvo() && IDIOMAS.some((i) => i.id === idiomaSalvo()) ? idiomaSalvo() : idiomaDoAparelho();
+    // Traduz já na primeira passada (sem piscar em português) e confere de novo quando a página terminar de carregar
+    iniciarObservador();
+    setIdioma(IDIOMA, { guardar: false, redesenhar: false });
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setIdioma(IDIOMA, { guardar: false, redesenhar: false }), { once: true });
+  </script>
   <script>
     // ================= CONFIGURAÇÃO =================
     const SUPABASE_URL = "https://upupktgddjzlutjfiwxz.supabase.co";
@@ -747,14 +920,14 @@
     const TAMANHO_MAX = 5 * 1024 * 1024;
 
     // Anúncios (Google AdSense). Fica desligado até você ter a conta aprovada.
-    const ADS = { ativo: false, cliente: "ca-pub-SEU_ID", slot: "SEU_SLOT" };
+    const ADS = { ativo: false, cliente: "ca-pub-8230273272752766", slot: "SEU_SLOT" };
 
     // Botão "Baixar o app". Quando publicar na Google Play, cole o link entre as aspas
     // (ex.: "https://play.google.com/store/apps/details?id=com.seuapp"). Vazio = mostra "Em breve".
     const LINKS = { playStore: "" };
 
     // Versão mostrada no rodapé (ao lado do direito autoral). Troque a cada nova versão que você publicar.
-    const VERSAO_SITE = "v18";
+    const VERSAO_SITE = "v20";
     // Versão dos Termos e Condições. Se mudar o texto, aumente o número (fica salvo na conta de quem aceitou).
     const TERMOS_VERSAO = "2";
     document.querySelectorAll(".versao-site").forEach((n) => { n.textContent = VERSAO_SITE; });
@@ -795,7 +968,8 @@
     };
 
     const $ = (id) => document.getElementById(id);
-    const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+    const _brlCache = {};
+    const brl = { format: (v) => (_brlCache[LOC()] || (_brlCache[LOC()] = new Intl.NumberFormat(LOC(), { style: "currency", currency: "BRL" }))).format(v) };
 
     function el(tag, attrs = {}, ...filhos) {
       const e = document.createElement(tag);
@@ -815,7 +989,7 @@
       d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
       return d.toISOString().slice(0, 10);
     }
-    function dataBR(iso) { const [a, m, d] = iso.split("-"); return `${d}/${m}/${a}`; }
+    function dataBR(iso) { const [a, m, d] = iso.split("-"); return new Date(Number(a), Number(m) - 1, Number(String(d).slice(0, 2))).toLocaleDateString(LOC(), { day: "2-digit", month: "2-digit", year: "numeric" }); }
     function chaveDe(ano, mes) { return `${ano}-${String(mes + 1).padStart(2, "0")}`; }
     function chaveMes() { return chaveDe(estado.mes.ano, estado.mes.mes); }
     function chaveMesAnterior() { const d = new Date(estado.mes.ano, estado.mes.mes - 1, 1); return chaveDe(d.getFullYear(), d.getMonth()); }
@@ -825,18 +999,18 @@
 
     function rotuloMes(chave) {
       const [a, m] = chave.split("-");
-      const t = new Date(Number(a), Number(m) - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+      const t = new Date(Number(a), Number(m) - 1, 1).toLocaleDateString(LOC(), { month: "long", year: "numeric" });
       return t.charAt(0).toUpperCase() + t.slice(1);
     }
     function rotuloCurto(chave) {
       const [a, m] = chave.split("-");
-      return `${MESES_CURTOS[Number(m) - 1]}/${a.slice(2)}`;
+      return `${new Date(Number(a), Number(m) - 1, 1).toLocaleDateString(LOC(), { month: "short" })}/${a.slice(2)}`;
     }
 
     function ordenarCategorias(lista) {
       const padrao = CATEGORIAS_PADRAO.map(([n]) => n);
       const peso = (nome) => { const i = padrao.indexOf(nome); return i === -1 ? 1000 : i; };
-      return [...lista].sort((a, b) => peso(a.nome) - peso(b.nome) || a.nome.localeCompare(b.nome, "pt-BR"));
+      return [...lista].sort((a, b) => peso(a.nome) - peso(b.nome) || a.nome.localeCompare(b.nome, LOC()));
     }
 
     function calcularVencimento(dataCompra, meses) {
@@ -861,6 +1035,7 @@
       modoCadastro = cadastro;
       $("aviso-privado").classList.toggle("oculto", !cadastro);
       $("bloco-whats").classList.toggle("oculto", !cadastro);
+      $("nota-idioma").classList.toggle("oculto", !cadastro);
       $("bloco-termos").classList.toggle("oculto", !cadastro);
       $("botoes-entrada").classList.toggle("oculto", cadastro);
       $("btn-finalizar").classList.toggle("oculto", !cadastro);
@@ -889,6 +1064,7 @@
 
     $("btn-cadastrar").addEventListener("click", () => { alternarModo(true); $("cad-whats").focus({ preventScroll: true }); });
     $("btn-voltar-login").addEventListener("click", () => alternarModo(false));
+    $("sel-idioma").addEventListener("change", (e) => setIdioma(e.target.value));
 
     async function finalizarCadastro() {
       mostrarMsg("");
@@ -907,7 +1083,7 @@
       const botao = $("btn-finalizar");
       botao.disabled = true;
       cadastrando = true;
-      const dados = { termos_aceitos_em: new Date().toISOString(), termos_versao: TERMOS_VERSAO };
+      const dados = { termos_aceitos_em: new Date().toISOString(), termos_versao: TERMOS_VERSAO, idioma: IDIOMA };
       if (numero) dados.whatsapp = numero;
 
       const { data, error } = await db.auth.signUp({ ...c, options: { data: dados } });
@@ -1033,6 +1209,8 @@
         estado.usuarioId = sessao.user.id;
         estado.email = sessao.user.email || "";
         estado.whatsappCadastro = sessao.user.user_metadata?.whatsapp || null;
+        const idiomaConta = sessao.user.user_metadata?.idioma;
+        if (idiomaConta && idiomaConta !== IDIOMA) setIdioma(idiomaConta, { redesenhar: false });
         fecharLogin();
         document.body.classList.add("logado");
         $("usuario").textContent = sessao.user.user_metadata?.nome || sessao.user.email;
@@ -1370,7 +1548,7 @@
             el("div", { class: "item-info" },
               el("strong", { text: c.produto }),
               el("small", { text: [c.loja, `Comprado em ${dataBR(c.data_compra)}`].filter(Boolean).join(" · ") }),
-              el("small", { text: `${status} · até ${c.venc.toLocaleDateString("pt-BR")}` })
+              el("small", { text: `${status} · até ${c.venc.toLocaleDateString(LOC())}` })
             ),
             el("div", { class: "item-dir" },
               el("div", { class: "acoes" },
@@ -1708,6 +1886,11 @@
             <input id="cfg-whats" type="tel" inputmode="tel" placeholder="(41) 99999-9999" maxlength="20" autocomplete="tel">
           </div>
 
+          <div class="campo">
+            <label for="cfg-idioma">Idioma</label>
+            <select id="cfg-idioma"></select>
+          </div>
+
           <h3>Alterar senha</h3>
           <p class="nota-cfg">Deixe em branco para manter a senha atual.</p>
           <div class="grid2">
@@ -1766,10 +1949,17 @@
         $("cfg-whats").value = numero ? formatar(numero) : "";
         $("cfg-senha").value = "";
         $("cfg-senha2").value = "";
+        $("cfg-idioma").value = IDIOMA;
         dlg.showModal();
       });
 
       $("cfg-fechar").addEventListener("click", () => dlg.close());
+      preencherSeletoresIdioma();
+      // Troca na hora; se a pessoa estiver logada, guarda na conta para valer em qualquer aparelho
+      $("cfg-idioma").addEventListener("change", async (e) => {
+        setIdioma(e.target.value);
+        if (estado.usuarioId) { try { await db.auth.updateUser({ data: { idioma: IDIOMA } }); } catch (err) {} }
+      });
 
       $("form-config").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -1793,7 +1983,7 @@
         salvar.textContent = "Salvando...";
 
         const mudouEmail = email.toLowerCase() !== emailAtual.toLowerCase();
-        const atributos = { data: { nome, whatsapp: numero } };
+        const atributos = { data: { nome, whatsapp: numero, idioma: IDIOMA } };
         if (mudouEmail) atributos.email = email;
         if (senha) atributos.password = senha;
 
@@ -2175,7 +2365,7 @@
       const caixas = document.querySelectorAll(".anuncio");
       if (!ADS.ativo) { caixas.forEach((c) => c.classList.add("oculto")); return; }
 
-      if (!document.getElementById("script-ads")) {
+      if (!document.getElementById("script-ads") && !document.querySelector('script[src*="adsbygoogle.js"]')) {
         const s = document.createElement("script");
         s.id = "script-ads";
         s.async = true;
@@ -2490,20 +2680,30 @@
     // ================= NOVIDADES =================
     // Para publicar uma versão nova: acrescente um bloco NO TOPO desta lista e troque VERSAO_SITE lá em cima.
     const NOVIDADES = [
-      {
-        versao: "v18", data: "2026-12-04",
-        itens: [
-          { ico: "✏️", titulo: "Descrição da entrada é opcional", texto: "Ao registrar uma entrada, não precisa mais escrever a descrição: se deixar em branco, o Contei usa o tipo (Salário ou Entrada extra)." },
-        ],
-      },
-      {
-        versao: "v17", data: "2026-12-04",
-        itens: [
-          { ico: "🔁", titulo: "Gastos e entradas recorrentes", texto: "Marque “Repetir todo mês” ao criar um gasto (aluguel, assinatura) ou uma entrada (salário). O Contei lança sozinho no dia combinado. Dá para pausar, retomar ou excluir em “Recorrentes”." },
-          { ico: "💡", titulo: "Sugestões mais simples", texto: "Não pede mais e-mail e o envio foi corrigido. O botão ficou discreto no rodapé do app." },
-          { ico: "🆕", titulo: "Tela de novidades", texto: "Esta tela mostra o que mudou em cada versão. Ela abre sozinha uma vez a cada atualização e fica sempre no rodapé, em “Novidades”." },
-        ],
-      },
+      { versao: "v20", data: "2026-12-07", itens: [
+        { titulo: "🔧 Ajustes internos e preparação para anúncios", texto: "Melhorias por dentro do site para a nova hospedagem e para exibir anúncios no futuro. Nada muda no seu uso do dia a dia." },
+      ] },
+      { versao: "v19", data: "2026-12-05", itens: [
+        { titulo: "🌍 Vários idiomas", texto: "Agora o Contei fala 9 idiomas: português, inglês, espanhol, chinês, hindi, russo, árabe, francês e bengali. Ele abre no idioma do seu aparelho; você também escolhe ao criar a conta e pode mudar depois em Configurações." },
+        { titulo: "📬 Sugestões guardadas com segurança", texto: "Cada sugestão enviada agora fica guardada de forma confiável para o criador ler, mesmo se o aviso por e-mail falhar." },
+      ] },
+      { versao: "v18", data: "2026-12-04", itens: [
+        { titulo: "✏️ Descrição da entrada é opcional", texto: "Ao registrar uma entrada, não precisa mais escrever a descrição: se deixar em branco, o Contei usa o tipo (Salário ou Entrada extra)." },
+      ] },
+      { versao: "v17", data: "2026-12-04", itens: [
+        { titulo: "🔁 Gastos e entradas recorrentes", texto: "Marque “Repetir todo mês” ao criar um gasto (aluguel, assinatura) ou uma entrada (salário). O Contei lança sozinho no dia combinado. Dá para pausar, retomar ou excluir em “Recorrentes”." },
+        { titulo: "💡 Sugestões mais simples", texto: "Não pede mais e-mail e o envio foi corrigido. O botão ficou discreto no rodapé do app." },
+        { titulo: "🆕 Tela de novidades", texto: "Esta tela mostra o que mudou em cada versão. Ela abre sozinha uma vez a cada atualização e fica sempre no rodapé, em “Novidades”." },
+      ] },
+      { versao: "v16", itens: [{ titulo: "💡 Sugestões e ideias direto para o criador" }] },
+      { versao: "v15", itens: [{ titulo: "📜 Termos e Condições no cadastro" }, { titulo: "📝 Cadastro com WhatsApp opcional" }, { titulo: "🏷️ Versão do app no rodapé" }] },
+      { versao: "v14", itens: [{ titulo: "🔓 Veja o app antes de entrar (login sob demanda)" }] },
+      { versao: "v12", itens: [{ titulo: "↔️ Barra de abas que rola no celular" }] },
+      { versao: "v11", itens: [{ titulo: "💰 Novas abas: Entradas e Contas a vencer" }] },
+      { versao: "v10", itens: [{ titulo: "© Assinatura no rodapé" }] },
+      { versao: "v9", itens: [{ titulo: "🔎 Prévia bonita ao compartilhar o link" }] },
+      { versao: "v8", itens: [{ titulo: "⚡ Pix automático com confirmação do banco" }] },
+      { versao: "v7", itens: [{ titulo: "🏆 Apoio por Pix e ranking de apoiadores" }, { titulo: "📲 Baixar o app (Android e iPhone)" }, { titulo: "👨‍👩‍👧 Aba Família" }] },
     ];
 
     function abrirNovidades() {
@@ -2511,10 +2711,9 @@
       box.innerHTML = "";
       NOVIDADES.forEach((v) => box.append(
         el("div", { class: "nov-versao" },
-          el("h3", {}, el("span", { text: v.versao }), el("small", { text: dataBR(v.data) })),
+          el("h3", {}, el("span", { text: v.versao }), v.data ? el("small", { text: dataBR(v.data) }) : null),
           ...v.itens.map((i) => el("div", { class: "nov-item" },
-            el("div", { class: "nov-ico", text: i.ico }),
-            el("div", {}, el("strong", { text: i.titulo }), el("span", { text: i.texto })))))
+            el("div", {}, el("strong", { text: i.titulo }), i.texto ? el("span", { text: i.texto }) : null))))
       ));
       $("dlg-novidades").showModal();
     }
