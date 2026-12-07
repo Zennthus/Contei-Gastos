@@ -359,7 +359,9 @@
           <button type="submit" class="btn">Entrar</button>
           <button type="button" id="btn-cadastrar" class="btn sec">Criar conta</button>
         </div>
+        <button type="button" id="btn-esqueci" class="link-btn">Esqueci minha senha</button>
         <button type="submit" id="btn-finalizar" class="btn oculto">Finalizar cadastro</button>
+        <button type="submit" id="btn-recuperar" class="btn oculto">Enviar link de redefinição</button>
         <button type="button" id="btn-voltar-login" class="link-btn oculto">Já tenho conta: voltar para o login</button>
       </form>
       <p id="msg"></p>
@@ -407,6 +409,21 @@
       <p id="sug-msg" class="msg-sug" role="status"></p>
       <button type="button" class="btn cheio" id="sug-enviar" style="margin:12px 0 8px">Enviar sugestão</button>
       <button type="button" class="btn sec cheio" id="sug-fechar" style="margin-bottom:0">Fechar</button>
+    </div>
+  </dialog>
+
+  <!-- NOVA SENHA (depois de abrir o link do e-mail) -->
+  <dialog id="dlg-nova-senha">
+    <div class="baixar-corpo">
+      <h2 style="margin:0 0 4px;font-size:1.15rem">🔑 Criar nova senha</h2>
+      <p class="baixar-nota" style="margin-bottom:12px">Escolha uma nova senha para entrar na sua conta.</p>
+      <form id="form-nova-senha" style="display:grid;gap:10px;padding:0 !important">
+        <input type="password" id="ns-senha" placeholder="Nova senha" minlength="6" autocomplete="new-password" required>
+        <input type="password" id="ns-senha2" placeholder="Repita a nova senha" minlength="6" autocomplete="new-password" required>
+        <button type="submit" class="btn cheio" id="ns-salvar" style="margin:4px 0 0">Salvar nova senha</button>
+        <button type="button" class="btn sec cheio" id="ns-fechar" style="margin-bottom:0">Agora não</button>
+      </form>
+      <p id="ns-msg" class="msg-sug" role="status"></p>
     </div>
   </dialog>
 
@@ -912,6 +929,11 @@
   </script>
   <script>
     // ================= CONFIGURAÇÃO =================
+    // Retorno do link enviado por e-mail (redefinir senha): lido ANTES de o Supabase limpar o endereço da página
+    const PARAMS_AUTH = (() => { try { return new URLSearchParams(location.hash.replace(/^#/, "") + "&" + location.search.replace(/^\?/, "")); } catch (e) { return new URLSearchParams(); } })();
+    const URL_RECUPERACAO = PARAMS_AUTH.get("type") === "recovery";
+    const URL_ERRO_AUTH = PARAMS_AUTH.get("error_code") || PARAMS_AUTH.get("error") || "";
+
     const SUPABASE_URL = "https://upupktgddjzlutjfiwxz.supabase.co";
     const SUPABASE_KEY = "sb_publishable_0_HXusP4IVOxAnYzwYL4UA_IaEGnl59";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -927,7 +949,7 @@
     const LINKS = { playStore: "" };
 
     // Versão mostrada no rodapé (ao lado do direito autoral). Troque a cada nova versão que você publicar.
-    const VERSAO_SITE = "v20";
+    const VERSAO_SITE = "v21";
     // Versão dos Termos e Condições. Se mudar o texto, aumente o número (fica salvo na conta de quem aceitou).
     const TERMOS_VERSAO = "2";
     document.querySelectorAll(".versao-site").forEach((n) => { n.textContent = VERSAO_SITE; });
@@ -1028,20 +1050,31 @@
     function credenciais() { return { email: $("email").value.trim(), password: $("senha").value }; }
 
     let modoCadastro = false;
+    let modoRecuperar = false;
     let cadastrando = false;
 
-    // Dois modos na mesma janela: entrar (e-mail, senha) ou criar conta (acrescenta WhatsApp opcional e o aceite dos termos)
-    function alternarModo(cadastro) {
+    // Três modos na mesma janela: entrar (e-mail, senha), criar conta (acrescenta WhatsApp opcional e o aceite dos termos)
+    // ou recuperar a senha (só o e-mail). Aceita true/false (cadastro/entrar) ou o nome do modo.
+    function alternarModo(modo) {
+      modo = typeof modo === "string" ? modo : (modo ? "cadastro" : "entrar");
+      const cadastro = modo === "cadastro", recuperar = modo === "recuperar", entrando = modo === "entrar";
       modoCadastro = cadastro;
+      modoRecuperar = recuperar;
       $("aviso-privado").classList.toggle("oculto", !cadastro);
       $("bloco-whats").classList.toggle("oculto", !cadastro);
       $("nota-idioma").classList.toggle("oculto", !cadastro);
       $("bloco-termos").classList.toggle("oculto", !cadastro);
-      $("botoes-entrada").classList.toggle("oculto", cadastro);
+      $("botoes-entrada").classList.toggle("oculto", !entrando);
+      $("btn-esqueci").classList.toggle("oculto", !entrando);
       $("btn-finalizar").classList.toggle("oculto", !cadastro);
-      $("btn-voltar-login").classList.toggle("oculto", !cadastro);
+      $("btn-recuperar").classList.toggle("oculto", !recuperar);
+      $("btn-voltar-login").classList.toggle("oculto", entrando);
+      $("senha").classList.toggle("oculto", recuperar);
+      $("senha").required = !recuperar;
       $("senha").setAttribute("autocomplete", cadastro ? "new-password" : "current-password");
-      $("login-sub").textContent = cadastro ? "Crie sua conta grátis." : "Entre ou crie sua conta para continuar.";
+      $("login-sub").textContent = cadastro ? "Crie sua conta grátis."
+        : recuperar ? "Informe seu e-mail e enviaremos um link para criar uma nova senha."
+        : "Entre ou crie sua conta para continuar.";
       mostrarMsg("");
     }
 
@@ -1053,6 +1086,7 @@
 
     $("form-auth").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (modoRecuperar) return enviarRecuperacao();
       return modoCadastro ? finalizarCadastro() : entrar();
     });
 
@@ -1105,6 +1139,102 @@
         : "Conta criada! Confirme seu e-mail (veja também o spam) e depois entre.", true);
     }
 
+    // ----- Esqueci minha senha -----
+    const MSG_LINK_EXPIRADO = "O link do e-mail expirou ou já foi usado. Para redefinir a senha, peça um novo link abaixo.";
+    let timerRecuperacao = null;
+
+    function esperarNovoEnvio(segundos) {
+      const b = $("btn-recuperar");
+      clearInterval(timerRecuperacao);
+      let n = segundos;
+      b.disabled = true;
+      b.textContent = "Aguarde " + n + "s";
+      timerRecuperacao = setInterval(() => {
+        n--;
+        if (n <= 0) { clearInterval(timerRecuperacao); b.disabled = false; b.textContent = "Enviar link de redefinição"; }
+        else b.textContent = "Aguarde " + n + "s";
+      }, 1000);
+    }
+
+    async function enviarRecuperacao() {
+      mostrarMsg("");
+      const email = $("email").value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) return mostrarMsg("Digite o e-mail da sua conta.");
+      const botao = $("btn-recuperar");
+      if (botao.disabled) return;
+      botao.disabled = true;
+      // O link do e-mail volta para esta mesma página (o endereço precisa estar liberado em Redirect URLs, no Supabase)
+      const opcoes = /^https?:$/.test(location.protocol) ? { redirectTo: location.origin + "/" } : {};
+      let erro = null;
+      try { ({ error: erro } = await db.auth.resetPasswordForEmail(email, opcoes)); }
+      catch (e) { erro = e; }
+      if (erro) {
+        const limite = erro.status === 429 || erro.code === "over_email_send_rate_limit" || /rate limit|too many/i.test(erro.message || "");
+        if (limite) { esperarNovoEnvio(60); return mostrarMsg("Muitas tentativas. Aguarde alguns minutos e tente de novo."); }
+        botao.disabled = false;
+        return mostrarMsg("Não foi possível enviar o e-mail agora: " + (erro.message || ""));
+      }
+      esperarNovoEnvio(60);
+      // Mesma resposta exista a conta ou não (não revela quais e-mails têm cadastro)
+      mostrarMsg("Se este e-mail tiver uma conta, enviamos um link para criar uma nova senha. Confira também o spam.", true);
+    }
+
+    $("btn-esqueci").addEventListener("click", () => { alternarModo("recuperar"); $("email").focus({ preventScroll: true }); });
+
+    function limparUrlAuth() {
+      try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    }
+
+    // Link vencido ou já usado: abre o login já no modo "recuperar" para pedir outro
+    function mostrarLinkExpirado() {
+      if ($("dlg-nova-senha").open) $("dlg-nova-senha").close();
+      abrirLogin();
+      alternarModo("recuperar");
+      mostrarMsg(MSG_LINK_EXPIRADO);
+    }
+
+    // Depois de abrir o link do e-mail: pede a nova senha por cima do app
+    let novaSenhaAberta = false;
+    function abrirNovaSenha() {
+      if (novaSenhaAberta) return;
+      novaSenhaAberta = true;
+      limparUrlAuth();
+      fecharLogin();
+      $("form-nova-senha").reset();
+      msgNovaSenha("");
+      setTimeout(() => {
+        if ($("dlg-novidades").open) $("dlg-novidades").close();
+        if (!$("dlg-nova-senha").open) $("dlg-nova-senha").showModal();
+      }, 0);
+    }
+    function msgNovaSenha(t, ok) { $("ns-msg").textContent = t || ""; $("ns-msg").classList.toggle("ok", !!ok); }
+
+    $("form-nova-senha").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const s1 = $("ns-senha").value, s2 = $("ns-senha2").value;
+      if (s1.length < 6) return msgNovaSenha("A nova senha precisa ter pelo menos 6 caracteres.");
+      if (s1 !== s2) return msgNovaSenha("As duas senhas não são iguais.");
+      const botao = $("ns-salvar");
+      botao.disabled = true;
+      msgNovaSenha("");
+      let erro = null;
+      try { ({ error: erro } = await db.auth.updateUser({ password: s1 })); }
+      catch (e2) { erro = e2; }
+      botao.disabled = false;
+      if (erro) {
+        if (erro.code === "same_password") return msgNovaSenha("A nova senha precisa ser diferente da anterior.");
+        if (erro.name === "AuthSessionMissingError" || erro.status === 401 || erro.status === 403) {
+          try { await db.auth.signOut({ scope: "local" }); } catch (e3) {}
+          return mostrarLinkExpirado();
+        }
+        return msgNovaSenha("Não foi possível salvar a senha: " + (erro.message || ""));
+      }
+      msgNovaSenha("Senha alterada com sucesso!", true);
+      $("form-nova-senha").reset();
+      setTimeout(() => { if ($("dlg-nova-senha").open) $("dlg-nova-senha").close(); }, 1500);
+    });
+    $("ns-fechar").addEventListener("click", () => $("dlg-nova-senha").close());
+
     $("btn-sair").addEventListener("click", () => db.auth.signOut());
 
     // O login aparece por cima do app (fundo levemente embaçado) quando a pessoa tenta usar algo sem estar logada.
@@ -1138,7 +1268,7 @@
     $("login-fechar").addEventListener("click", fecharLogin);
     $("tela-login").addEventListener("click", (e) => { if (e.target === $("tela-login")) fecharLogin(); });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !$("dlg-termos").open && !$("dlg-sugestao").open && !$("dlg-novidades").open && !$("tela-login").classList.contains("oculto")) fecharLogin();
+      if (e.key === "Escape" && !$("dlg-termos").open && !$("dlg-sugestao").open && !$("dlg-novidades").open && !$("dlg-nova-senha").open && !$("tela-login").classList.contains("oculto")) fecharLogin();
     });
 
     // Termos e Condições: abre de qualquer link .link-termos (login, cadastro e rodapé)
@@ -1205,6 +1335,8 @@
       document.body.classList.remove("auth-pendente");
       if (cadastrando) return;
       if (sessao) {
+        // Veio pelo link "esqueci minha senha": pede a nova senha
+        if (_ev === "PASSWORD_RECOVERY" || (URL_RECUPERACAO && !novaSenhaAberta)) abrirNovaSenha();
         if (estado.usuarioId === sessao.user.id) return;
         estado.usuarioId = sessao.user.id;
         estado.email = sessao.user.email || "";
@@ -1228,6 +1360,9 @@
         aoCarregar(() => { if (estado.usuarioId) return; renderTudo(); mostrarAba("resumo"); });
       }
     });
+
+    // Link do e-mail vencido ou já usado: avisa e deixa pedir outro
+    if (URL_ERRO_AUTH && !URL_RECUPERACAO) aoCarregar(() => { limparUrlAuth(); mostrarLinkExpirado(); });
 
     // ================= DADOS =================
     async function carregarCategorias() {
@@ -2680,6 +2815,9 @@
     // ================= NOVIDADES =================
     // Para publicar uma versão nova: acrescente um bloco NO TOPO desta lista e troque VERSAO_SITE lá em cima.
     const NOVIDADES = [
+      { versao: "v21", data: "2026-12-07", itens: [
+        { titulo: "🔑 Esqueci minha senha", texto: "Na tela de login, toque em “Esqueci minha senha”, informe seu e-mail e receba um link para criar uma nova senha." },
+      ] },
       { versao: "v20", data: "2026-12-07", itens: [
         { titulo: "🔧 Ajustes internos e preparação para anúncios", texto: "Melhorias por dentro do site para a nova hospedagem e para exibir anúncios no futuro. Nada muda no seu uso do dia a dia." },
       ] },
