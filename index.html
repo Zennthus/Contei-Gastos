@@ -345,6 +345,10 @@
           <select id="sel-idioma"></select>
           <p class="nota-campo oculto" id="nota-idioma">Você pode mudar o idioma depois em Configurações.</p>
         </div>
+        <div class="campo-idioma">
+          <label for="sel-moeda">💱 Currency / Moeda</label>
+          <select id="sel-moeda"></select>
+        </div>
         <input type="email" id="email" placeholder="E-mail" inputmode="email" autocomplete="email" autocapitalize="none" autocorrect="off" required>
         <input type="password" id="senha" placeholder="Senha (mín. 6 caracteres)" minlength="6" autocomplete="current-password" required>
         <div id="bloco-whats" class="oculto">
@@ -555,7 +559,7 @@
 
         <div class="grid2">
           <div class="campo">
-            <label for="f-valor">Valor (R$)</label>
+            <label for="f-valor"><span>Valor</span> (<span class="simb-moeda">R$</span>)</label>
             <input id="f-valor" type="number" step="0.01" min="0" inputmode="decimal" required placeholder="0,00">
           </div>
           <div class="campo">
@@ -646,7 +650,7 @@
         <input id="e-desc" maxlength="120" placeholder="Opcional. Ex.: Freela, Venda">
       </div>
       <div class="grid2">
-        <div class="campo"><label for="e-valor">Valor (R$)</label><input id="e-valor" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></div>
+        <div class="campo"><label for="e-valor"><span>Valor</span> (<span class="simb-moeda">R$</span>)</label><input id="e-valor" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></div>
         <div class="campo"><label for="e-data">Data</label><input id="e-data" type="date" required></div>
       </div>
       <div class="bloco-rec">
@@ -672,7 +676,7 @@
         <input id="c-desc" required maxlength="120" placeholder="Ex.: Conta de luz, Aluguel">
       </div>
       <div class="grid2">
-        <div class="campo"><label for="c-valor">Valor (R$)</label><input id="c-valor" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></div>
+        <div class="campo"><label for="c-valor"><span>Valor</span> (<span class="simb-moeda">R$</span>)</label><input id="c-valor" type="number" step="0.01" min="0.01" inputmode="decimal" required placeholder="0,00"></div>
         <div class="campo"><label for="c-venc">Vencimento</label><input id="c-venc" type="date" required></div>
       </div>
       <div class="rodape-form">
@@ -780,6 +784,95 @@
       { id: "ar", nome: "العربية", tag: "ar-u-nu-latn" }, { id: "fr", nome: "Français", tag: "fr-FR" },
       { id: "bn", nome: "বাংলা", tag: "bn-u-nu-latn" },
     ];
+    // ================= MOEDAS =================
+    // A moeda é uma escolha à parte do idioma (como no AliExpress): uma não depende da outra.
+    // Tudo é guardado em reais (BRL). Na tela, os valores são convertidos pela cotação do dia;
+    // ao digitar, o valor é lido na moeda escolhida e convertido de volta para reais antes de salvar.
+    const MOEDAS = ["BRL", "USD", "EUR", "GBP", "MXN", "ARS", "CLP", "COP", "PEN", "UYU", "CNY", "JPY", "INR", "BDT", "RUB", "AED", "SAR", "EGP", "CAD", "AUD", "CHF"];
+    let MOEDA = "BRL";
+    const _fmtCache = {};
+    function fmtMoeda(cod) {
+      const k = LOC() + "|" + cod;
+      if (!_fmtCache[k]) { try { _fmtCache[k] = new Intl.NumberFormat(LOC(), { style: "currency", currency: cod }); } catch (e) { _fmtCache[k] = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }); } }
+      return _fmtCache[k];
+    }
+    // Cotações: quanto vale 1 real em cada moeda. Vêm da internet e ficam guardadas no aparelho por 12 h.
+    let TAXAS = null, TAXAS_EM = 0;
+    try { const c = JSON.parse(localStorage.getItem("contei_taxas") || "null"); if (c && c.r) { TAXAS = c.r; TAXAS_EM = c.t || 0; } } catch (e) {}
+    // Sem cotação disponível, mostra em reais (nunca inventa um valor)
+    function moedaAtiva() { return MOEDA === "BRL" || (TAXAS && TAXAS[MOEDA] > 0) ? MOEDA : "BRL"; }
+    function taxaAtiva() { return moedaAtiva() === "BRL" ? 1 : TAXAS[MOEDA]; }
+    function paraTela(brl) { return Math.round(Number(brl) * taxaAtiva() * 100) / 100; }
+    function deTela(x) { return Math.round(Number(x) / taxaAtiva() * 100) / 100; }
+    function mostrarTaxa() {
+      const n = document.getElementById("cfg-taxa");
+      if (!n) return;
+      n.textContent = "";
+      if (MOEDA === "BRL") return;
+      if (moedaAtiva() === "BRL") { n.textContent = "Cotação indisponível agora. Mostrando em R$ até conseguir atualizar."; return; }
+      let dt = "";
+      try { dt = new Date(TAXAS_EM).toLocaleDateString(LOC()); } catch (e) {}
+      n.append(document.createTextNode(`1 R$ = ${TAXAS[MOEDA].toLocaleString(LOC(), { maximumSignificantDigits: 5 })} ${MOEDA} · ${dt} · `));
+      const a = document.createElement("a"); a.href = "https://www.exchangerate-api.com"; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Exchange Rate API";
+      n.append(a);
+    }
+    async function atualizarTaxas(forcar) {
+      if (!forcar && TAXAS && Date.now() - TAXAS_EM < 12 * 3600 * 1000 && (MOEDA === "BRL" || TAXAS[MOEDA] > 0)) return;
+      let r = null;
+      try {
+        const x = await fetch("https://open.er-api.com/v6/latest/BRL");
+        const j = await x.json();
+        if (j && j.result === "success" && j.rates) r = j.rates;
+      } catch (e) {}
+      if (!r) {
+        try {
+          const x = await fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/brl.json");
+          const j = await x.json();
+          if (j && j.brl) { r = {}; Object.keys(j.brl).forEach((k) => { r[k.toUpperCase()] = j.brl[k]; }); }
+        } catch (e) {}
+      }
+      if (!r) { mostrarTaxa(); return; }
+      const so = {}; MOEDAS.forEach((c) => { if (r[c] > 0) so[c] = r[c]; });
+      TAXAS = so; TAXAS_EM = Date.now();
+      try { localStorage.setItem("contei_taxas", JSON.stringify({ t: TAXAS_EM, r: so })); } catch (e) {}
+      preencherSeletoresMoeda(); mostrarTaxa();
+      try { if (typeof renderTudo === "function") renderTudo(); } catch (e) {}
+    }
+    function simboloMoeda(cod) {
+      try { const p = fmtMoeda(cod).formatToParts(0).find((x) => x.type === "currency"); if (p) return p.value; } catch (e) {}
+      return cod;
+    }
+    function nomeMoeda(cod) {
+      try { return new Intl.DisplayNames([LOC()], { type: "currency" }).of(cod) || ""; } catch (e) { return ""; }
+    }
+    function moedaSalva() { try { const m = localStorage.getItem("contei_moeda"); return MOEDAS.includes(m) ? m : null; } catch (e) { return null; } }
+    function preencherSeletoresMoeda() {
+      ["sel-moeda", "cfg-moeda"].forEach((id) => {
+        const s = document.getElementById(id);
+        if (!s) return;
+        s.textContent = "";
+        MOEDAS.forEach((c) => {
+          const o = document.createElement("option");
+          o.value = c;
+          const nome = nomeMoeda(c);
+          o.textContent = c + " (" + simboloMoeda(c) + ")" + (nome ? " · " + nome : "");
+          s.append(o);
+        });
+        s.value = MOEDA;
+      });
+      document.querySelectorAll(".simb-moeda").forEach((n) => { n.textContent = simboloMoeda(moedaAtiva()); });
+      mostrarTaxa();
+    }
+    function setMoeda(cod, opcoes = {}) {
+      if (!MOEDAS.includes(cod)) cod = "BRL";
+      MOEDA = cod;
+      if (opcoes.guardar !== false) { try { localStorage.setItem("contei_moeda", cod); } catch (e) {} }
+      preencherSeletoresMoeda();
+      atualizarTaxas();
+      if (opcoes.redesenhar !== false) { try { if (typeof renderTudo === "function") renderTudo(); } catch (e) {} }
+    }
+    MOEDA = moedaSalva() || "BRL";
+
     let IDIOMA = "pt";
     const LOC = () => (IDIOMAS.find((i) => i.id === IDIOMA) || IDIOMAS[0]).tag;
     const I18N_TABELAS = {};
@@ -915,6 +1008,7 @@
       document.documentElement.dir = id === "ar" ? "rtl" : "ltr";
       if (opcoes.guardar !== false) { try { localStorage.setItem("contei_idioma", id); } catch (e) {} }
       preencherSeletoresIdioma();
+      preencherSeletoresMoeda();
       traduzirArvore(document.body);
       const aviso = document.getElementById("termos-aviso");
       if (aviso) aviso.classList.toggle("oculto", id === "pt");
@@ -926,6 +1020,7 @@
     iniciarObservador();
     setIdioma(IDIOMA, { guardar: false, redesenhar: false });
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => setIdioma(IDIOMA, { guardar: false, redesenhar: false }), { once: true });
+    atualizarTaxas();
   </script>
   <script>
     // ================= CONFIGURAÇÃO =================
@@ -949,7 +1044,7 @@
     const LINKS = { playStore: "" };
 
     // Versão mostrada no rodapé (ao lado do direito autoral). Troque a cada nova versão que você publicar.
-    const VERSAO_SITE = "v21";
+    const VERSAO_SITE = "v22";
     // Versão dos Termos e Condições. Se mudar o texto, aumente o número (fica salvo na conta de quem aceitou).
     const TERMOS_VERSAO = "2";
     document.querySelectorAll(".versao-site").forEach((n) => { n.textContent = VERSAO_SITE; });
@@ -990,8 +1085,9 @@
     };
 
     const $ = (id) => document.getElementById(id);
-    const _brlCache = {};
-    const brl = { format: (v) => (_brlCache[LOC()] || (_brlCache[LOC()] = new Intl.NumberFormat(LOC(), { style: "currency", currency: "BRL" }))).format(v) };
+    // dinheiro: converte de reais para a moeda escolhida. brlFixo: sempre em reais (Pix/apoio só existem em R$)
+    const dinheiro = { format: (v) => fmtMoeda(moedaAtiva()).format(Number(v) * taxaAtiva()) };
+    const brlFixo = { format: (v) => fmtMoeda("BRL").format(v) };
 
     function el(tag, attrs = {}, ...filhos) {
       const e = document.createElement(tag);
@@ -1099,6 +1195,7 @@
     $("btn-cadastrar").addEventListener("click", () => { alternarModo(true); $("cad-whats").focus({ preventScroll: true }); });
     $("btn-voltar-login").addEventListener("click", () => alternarModo(false));
     $("sel-idioma").addEventListener("change", (e) => setIdioma(e.target.value));
+    $("sel-moeda").addEventListener("change", (e) => setMoeda(e.target.value));
 
     async function finalizarCadastro() {
       mostrarMsg("");
@@ -1117,7 +1214,7 @@
       const botao = $("btn-finalizar");
       botao.disabled = true;
       cadastrando = true;
-      const dados = { termos_aceitos_em: new Date().toISOString(), termos_versao: TERMOS_VERSAO, idioma: IDIOMA };
+      const dados = { termos_aceitos_em: new Date().toISOString(), termos_versao: TERMOS_VERSAO, idioma: IDIOMA, moeda: MOEDA };
       if (numero) dados.whatsapp = numero;
 
       const { data, error } = await db.auth.signUp({ ...c, options: { data: dados } });
@@ -1343,6 +1440,8 @@
         estado.whatsappCadastro = sessao.user.user_metadata?.whatsapp || null;
         const idiomaConta = sessao.user.user_metadata?.idioma;
         if (idiomaConta && idiomaConta !== IDIOMA) setIdioma(idiomaConta, { redesenhar: false });
+        const moedaConta = sessao.user.user_metadata?.moeda || "BRL";
+        if (moedaConta !== MOEDA) setMoeda(moedaConta, { redesenhar: false });
         fecharLogin();
         document.body.classList.add("logado");
         $("usuario").textContent = sessao.user.user_metadata?.nome || sessao.user.email;
@@ -1479,11 +1578,11 @@
       const cards = $("resumo-cards");
       cards.innerHTML = "";
       cards.append(
-        el("div", { class: "mini" }, el("span", { text: "Entradas no mês" }), el("strong", { text: brl.format(totalEnt) }),
-          el("small", { text: `Salário ${brl.format(somaValores(ent.filter((e) => e.tipo === "salario")))} · Por fora ${brl.format(somaValores(ent.filter((e) => e.tipo === "extra")))}` })),
-        el("div", { class: "mini" }, el("span", { text: "Saídas no mês" }), el("strong", { text: brl.format(total) }), el("small", { text: `${lista.length} lançamento(s) · ${comparacao}` })),
-        el("div", { class: "mini" }, el("span", { text: "Saldo do mês" }), el("strong", { text: brl.format(saldo), style: `color:var(${saldo >= 0 ? "--ok" : "--perigo"})` }), el("small", { text: "Entradas menos saídas" })),
-        el("div", { class: "mini" }, el("span", { text: "Contas a vencer" }), el("strong", { text: brl.format(somaValores(abertas)) }),
+        el("div", { class: "mini" }, el("span", { text: "Entradas no mês" }), el("strong", { text: dinheiro.format(totalEnt) }),
+          el("small", { text: `Salário ${dinheiro.format(somaValores(ent.filter((e) => e.tipo === "salario")))} · Por fora ${dinheiro.format(somaValores(ent.filter((e) => e.tipo === "extra")))}` })),
+        el("div", { class: "mini" }, el("span", { text: "Saídas no mês" }), el("strong", { text: dinheiro.format(total) }), el("small", { text: `${lista.length} lançamento(s) · ${comparacao}` })),
+        el("div", { class: "mini" }, el("span", { text: "Saldo do mês" }), el("strong", { text: dinheiro.format(saldo), style: `color:var(${saldo >= 0 ? "--ok" : "--perigo"})` }), el("small", { text: "Entradas menos saídas" })),
+        el("div", { class: "mini" }, el("span", { text: "Contas a vencer" }), el("strong", { text: dinheiro.format(somaValores(abertas)) }),
           el("small", { text: abertas.length ? `${abertas.length} em aberto${atrasadas ? ` · ${atrasadas} vencida(s)` : ""}` : "Nenhuma pendente" })),
         el("div", { class: "mini" }, el("span", { text: "Garantias vencendo (30 dias)" }), el("strong", { text: String(aVencer) }))
       );
@@ -1506,7 +1605,7 @@
           el("div", { class: "barra-linha" },
             el("div", { class: "topo-barra" },
               el("span", { class: "rotulo" }, el("span", { class: "ponto", style: `background:${corCategoria(nome)}` }), el("span", { text: nome })),
-              el("span", { text: `${brl.format(valor)} · ${pct.toFixed(0)}%` })
+              el("span", { text: `${dinheiro.format(valor)} · ${pct.toFixed(0)}%` })
             ),
             el("div", { class: "trilho" }, el("div", { class: "preenchimento", style: `width:${pct}%;background:${corCategoria(nome)}` }))
           )
@@ -1525,7 +1624,7 @@
         return true;
       });
 
-      $("gastos-total").textContent = brl.format(somaValores(lista));
+      $("gastos-total").textContent = dinheiro.format(somaValores(lista));
       $("gastos-qtd").textContent = `${lista.length} lançamento(s) no filtro`;
 
       const ul = $("lista-gastos");
@@ -1551,7 +1650,7 @@
               c.meses ? el("span", { class: "selo", text: `Garantia de ${c.meses} mês(es)` }) : null
             ),
             el("div", { class: "item-dir" },
-              el("span", { class: "valor", text: c.valor != null ? brl.format(c.valor) : "—" }),
+              el("span", { class: "valor", text: c.valor != null ? dinheiro.format(c.valor) : "—" }),
               acoes
             )
           )
@@ -1601,13 +1700,13 @@
       let frase;
       if (totA === 0 && totB === 0) frase = "Não há gastos em nenhum dos dois meses.";
       else if (dif === 0) frase = "Você gastou exatamente o mesmo nos dois meses.";
-      else frase = `Em ${rotuloMes(B)} você gastou ${brl.format(Math.abs(dif))} ${dif > 0 ? "a mais" : "a menos"} do que em ${rotuloMes(A)}${pct !== null ? ` (${Math.abs(pct).toFixed(0)}%)` : ""}.`;
+      else frase = `Em ${rotuloMes(B)} você gastou ${dinheiro.format(Math.abs(dif))} ${dif > 0 ? "a mais" : "a menos"} do que em ${rotuloMes(A)}${pct !== null ? ` (${Math.abs(pct).toFixed(0)}%)` : ""}.`;
 
       box.append(
         el("div", { class: "cards" },
-          el("div", { class: "mini" }, el("span", { text: rotuloMes(A) }), el("strong", { text: brl.format(totA) }), el("small", { text: `${listaA.length} lançamento(s)` })),
-          el("div", { class: "mini" }, el("span", { text: rotuloMes(B) }), el("strong", { text: brl.format(totB) }), el("small", { text: `${listaB.length} lançamento(s)` })),
-          el("div", { class: "mini" }, el("span", { text: "Diferença" }), el("strong", { style: `color:${corDif}`, text: `${sinal}${brl.format(Math.abs(dif))}` }), el("small", { text: pct !== null ? `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(0)}%` : "—" }))
+          el("div", { class: "mini" }, el("span", { text: rotuloMes(A) }), el("strong", { text: dinheiro.format(totA) }), el("small", { text: `${listaA.length} lançamento(s)` })),
+          el("div", { class: "mini" }, el("span", { text: rotuloMes(B) }), el("strong", { text: dinheiro.format(totB) }), el("small", { text: `${listaB.length} lançamento(s)` })),
+          el("div", { class: "mini" }, el("span", { text: "Diferença" }), el("strong", { style: `color:${corDif}`, text: `${sinal}${dinheiro.format(Math.abs(dif))}` }), el("small", { text: pct !== null ? `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(0)}%` : "—" }))
         ),
         el("div", { class: "card comp-frase", style: `border-left:6px solid ${corDif}`, text: frase })
       );
@@ -1636,13 +1735,13 @@
         el("div", { class: "comp-barra" },
           el("span", { text: rotulo }),
           el("div", { class: "trilho" }, el("div", { class: "preenchimento", style: `width:${(valor / maximo) * 100}%;background:${cor};opacity:${opacidade}` })),
-          el("span", { class: "comp-val", text: brl.format(valor) })
+          el("span", { class: "comp-val", text: dinheiro.format(valor) })
         );
 
       linhas.forEach(([nome, v]) => {
         const d = v.b - v.a;
         const corD = d > 0 ? "var(--perigo)" : d < 0 ? "var(--ok)" : "var(--suave)";
-        const textoD = d === 0 ? "igual" : `${d > 0 ? "▲ +" : "▼ −"}${brl.format(Math.abs(d))}`;
+        const textoD = d === 0 ? "igual" : `${d > 0 ? "▲ +" : "▼ −"}${dinheiro.format(Math.abs(d))}`;
         cardCat.append(
           el("div", { class: "barra-linha" },
             el("div", { class: "topo-barra" },
@@ -1731,7 +1830,7 @@
       estado.editandoId = c ? c.id : null;
       $("form-titulo").textContent = c ? "Editar gasto" : "Novo gasto";
       $("f-produto").value = c?.produto || "";
-      $("f-valor").value = c?.valor ?? "";
+      $("f-valor").value = c && c.valor != null ? paraTela(c.valor) : "";
       $("f-data").value = c?.data_compra || hojeISO();
       $("f-categoria").value = c?.categoria || "";
       if ($("f-categoria").selectedIndex === -1) $("f-categoria").value = "";
@@ -1795,7 +1894,7 @@
 
       const dados = {
         produto: $("f-produto").value.trim(),
-        valor: Number($("f-valor").value),
+        valor: deTela($("f-valor").value),
         data_compra: $("f-data").value,
         categoria: $("f-categoria").value || null,
         loja: $("f-loja").value.trim() || null,
@@ -2026,6 +2125,13 @@
             <select id="cfg-idioma"></select>
           </div>
 
+          <div class="campo">
+            <label for="cfg-moeda">Moeda</label>
+            <select id="cfg-moeda"></select>
+            <p class="nota-cfg" style="margin-top:4px">A moeda é independente do idioma. Os valores são convertidos pela cotação do dia; no app tudo fica guardado em reais.</p>
+            <p class="nota-cfg" id="cfg-taxa" style="margin-top:4px"></p>
+          </div>
+
           <h3>Alterar senha</h3>
           <p class="nota-cfg">Deixe em branco para manter a senha atual.</p>
           <div class="grid2">
@@ -2085,12 +2191,18 @@
         $("cfg-senha").value = "";
         $("cfg-senha2").value = "";
         $("cfg-idioma").value = IDIOMA;
+        $("cfg-moeda").value = MOEDA;
         dlg.showModal();
       });
 
       $("cfg-fechar").addEventListener("click", () => dlg.close());
       preencherSeletoresIdioma();
       // Troca na hora; se a pessoa estiver logada, guarda na conta para valer em qualquer aparelho
+      preencherSeletoresMoeda();
+      $("cfg-moeda").addEventListener("change", async (e) => {
+        setMoeda(e.target.value);
+        if (estado.usuarioId) { try { await db.auth.updateUser({ data: { moeda: MOEDA } }); } catch (err) {} }
+      });
       $("cfg-idioma").addEventListener("change", async (e) => {
         setIdioma(e.target.value);
         if (estado.usuarioId) { try { await db.auth.updateUser({ data: { idioma: IDIOMA } }); } catch (err) {} }
@@ -2118,7 +2230,7 @@
         salvar.textContent = "Salvando...";
 
         const mudouEmail = email.toLowerCase() !== emailAtual.toLowerCase();
-        const atributos = { data: { nome, whatsapp: numero, idioma: IDIOMA } };
+        const atributos = { data: { nome, whatsapp: numero, idioma: IDIOMA, moeda: MOEDA } };
         if (mudouEmail) atributos.email = email;
         if (senha) atributos.password = senha;
 
@@ -2333,7 +2445,7 @@
       APOIO.valor = r.valor;
       modoPix("auto");
       $("pix-titulo").textContent = "☕ Pague com Pix";
-      $("pix-texto").textContent = `O checkout seguro do LivePix abrirá em outra aba. Depois do pagamento, esta janela será atualizada automaticamente. Valor: ${brl.format(r.valor)}.`;
+      $("pix-texto").textContent = `O checkout seguro do LivePix abrirá em outra aba. Depois do pagamento, esta janela será atualizada automaticamente. Valor: ${brlFixo.format(r.valor)}.`;
       $("pix-livepix").href = r.checkout_url;
       $("pix-livepix").classList.remove("oculto");
       $("pix-codigo").value = "";
@@ -2373,8 +2485,8 @@
       const anonimo = APOIO.nome === "Anônimo";
       statusApoio(
         anonimo
-          ? `Apoio de ${brl.format(APOIO.valor)} confirmado. Muito obrigado! Ele entrou no ranking como Anônimo.`
-          : `Apoio de ${brl.format(APOIO.valor)} confirmado. Obrigado, ${APOIO.nome}! Você já está no ranking de apoiadores.`,
+          ? `Apoio de ${brlFixo.format(APOIO.valor)} confirmado. Muito obrigado! Ele entrou no ranking como Anônimo.`
+          : `Apoio de ${brlFixo.format(APOIO.valor)} confirmado. Obrigado, ${APOIO.nome}! Você já está no ranking de apoiadores.`,
         el("button", { type: "button", class: "btn cheio", style: "margin:14px 0 0", text: "🏆 Ver o ranking", onclick: () => { $("dlg-pix").close(); abrirRanking(); } })
       );
     }
@@ -2438,7 +2550,7 @@
         el("li", { class: "rank-item" },
           el("span", { class: "rank-pos", text: medalhas[i] || `${i + 1}º` }),
           el("span", { class: "rank-nome", text: d.doador }),
-          RANKING.mostrarValores ? el("span", { class: "rank-valor", text: brl.format(Number(d.total) || 0) }) : null)
+          RANKING.mostrarValores ? el("span", { class: "rank-valor", text: brlFixo.format(Number(d.total) || 0) }) : null)
       ));
     }
     $("ranking-fechar").addEventListener("click", () => $("dlg-ranking").close());
@@ -2542,7 +2654,7 @@
 
     function renderEntradas() {
       const lista = entradasDoMes();
-      $("entradas-total").textContent = brl.format(somaValores(lista));
+      $("entradas-total").textContent = dinheiro.format(somaValores(lista));
       $("entradas-qtd").textContent = `${lista.length} entrada(s) no mês`;
       const ul = $("lista-entradas");
       ul.innerHTML = "";
@@ -2554,7 +2666,7 @@
             el("strong", { text: e.descricao }),
             el("small", { text: `${e.tipo === "salario" ? "Salário" : "Por fora"} · ${dataBR(e.data_entrada)}${e.recorrente_id ? " · 🔁 Recorrente" : ""}` })),
           el("div", { class: "item-dir" },
-            el("span", { class: "valor", style: "color:var(--ok)", text: "+ " + brl.format(e.valor) }),
+            el("span", { class: "valor", style: "color:var(--ok)", text: "+ " + dinheiro.format(e.valor) }),
             el("div", { class: "acoes" }, el("button", { class: "btn perigo peq", text: "Excluir", onclick: () => excluirEntrada(e) }))))
       ));
     }
@@ -2569,7 +2681,7 @@
 
     function renderContas() {
       const lista = estado.contas.filter((c) => !c.paga);
-      $("contas-total").textContent = brl.format(somaValores(lista));
+      $("contas-total").textContent = dinheiro.format(somaValores(lista));
       $("contas-qtd").textContent = `${lista.length} conta(s) em aberto`;
       const ul = $("lista-contas");
       ul.innerHTML = "";
@@ -2584,7 +2696,7 @@
               el("small", { text: `Vence em ${dataBR(c.vencimento)}` }),
               el("span", { class: "selo", text: st.txt })),
             el("div", { class: "item-dir" },
-              el("span", { class: "valor", text: brl.format(c.valor) }),
+              el("span", { class: "valor", text: dinheiro.format(c.valor) }),
               el("div", { class: "acoes" },
                 el("button", { class: "btn peq", text: "Marcar como paga", onclick: () => pagarConta(c) }),
                 el("button", { class: "btn perigo peq", text: "Excluir", onclick: () => excluirConta(c) }))))
@@ -2630,7 +2742,7 @@
     $("form-entrada").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const tipoSel = $("e-tipo").value;
-      const dados = { tipo: tipoSel, descricao: $("e-desc").value.trim() || (tipoSel === "salario" ? "Salário" : "Entrada extra"), valor: Number($("e-valor").value), data_entrada: $("e-data").value };
+      const dados = { tipo: tipoSel, descricao: $("e-desc").value.trim() || (tipoSel === "salario" ? "Salário" : "Entrada extra"), valor: deTela($("e-valor").value), data_entrada: $("e-data").value };
       let recId = null;
       if ($("e-rec").checked) {
         const rec = await criarRecorrente({ tipo: "entrada", descricao: dados.descricao, valor: dados.valor, dataIni: dados.data_entrada, fim: $("e-rec-fim").value || null, entradaTipo: dados.tipo });
@@ -2650,7 +2762,7 @@
 
     $("form-conta").addEventListener("submit", async (ev) => {
       ev.preventDefault();
-      const dados = { descricao: $("c-desc").value.trim(), valor: Number($("c-valor").value), vencimento: $("c-venc").value };
+      const dados = { descricao: $("c-desc").value.trim(), valor: deTela($("c-valor").value), vencimento: $("c-venc").value };
       const { error } = await db.from("contas").insert(dados);
       if (error) return alert("Erro ao salvar: " + error.message + (estado.semTabelas ? "\n\n" + MSG_SQL : ""));
       $("dlg-conta").close();
@@ -2766,7 +2878,7 @@
               el("small", { text: `${gasto ? "Gasto" : "Entrada"} · todo dia ${r.dia}${r.fim ? " · até " + dataBR(r.fim) : ""}` }),
               el("span", { class: "selo", text: r.ativo ? "Ativa" : "Pausada" })),
             el("div", { class: "item-dir" },
-              el("span", { class: "valor", style: gasto ? "" : "color:var(--ok)", text: (gasto ? "" : "+ ") + brl.format(r.valor) }),
+              el("span", { class: "valor", style: gasto ? "" : "color:var(--ok)", text: (gasto ? "" : "+ ") + dinheiro.format(r.valor) }),
               el("div", { class: "acoes" },
                 el("button", { class: "btn sec peq", text: r.ativo ? "Pausar" : "Retomar", onclick: () => alternarRecorrente(r) }),
                 el("button", { class: "btn perigo peq", text: "Excluir", onclick: () => excluirRecorrente(r) }))))
@@ -2815,6 +2927,9 @@
     // ================= NOVIDADES =================
     // Para publicar uma versão nova: acrescente um bloco NO TOPO desta lista e troque VERSAO_SITE lá em cima.
     const NOVIDADES = [
+      { versao: "v22", data: "2026-12-07", itens: [
+        { titulo: "💱 Escolha a sua moeda", texto: "Agora você escolhe a moeda dos valores, separada do idioma: real, dólar, euro, libra, peso, yuan, rupia, rublo, dirham e outras. Escolha ao criar a conta ou em Configurações. Os valores são convertidos pela cotação do dia (tudo continua guardado em reais), então o que você já lançou aparece na moeda escolhida." },
+      ] },
       { versao: "v21", data: "2026-12-07", itens: [
         { titulo: "🔑 Esqueci minha senha", texto: "Na tela de login, toque em “Esqueci minha senha”, informe seu e-mail e receba um link para criar uma nova senha." },
       ] },
