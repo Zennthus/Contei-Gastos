@@ -116,7 +116,7 @@
     .termos-texto h3 { margin: 14px 0 4px; font-size: .95rem; }
     .termos-texto h3:first-child { margin-top: 0; }
     .termos-texto p { margin: 0 0 6px; color: var(--suave); }
-    body:not(.logado) .topo-dir > :not(#btn-entrar) { display: none !important; }
+    body:not(.logado) .topo-dir > :not(#btn-entrar):not(.btn-compartilhar) { display: none !important; }
     body.logado #btn-entrar { display: none; }
     body.auth-pendente .topo-dir { visibility: hidden; }
     .login p.sub { margin: 0 0 18px; color: var(--suave); }
@@ -243,6 +243,36 @@
     .nov-item strong { display: block; font-size: .95rem; }
     .nov-item span { color: var(--suave); font-size: .88rem; }
     .nov-rodape { margin: 14px 0 0; text-align: center; font-size: .85rem; color: var(--suave); }
+
+    /* Compartilhar: cartão discreto, não bloqueia o app */
+    .convite {
+      position: fixed; right: 16px; bottom: 16px; z-index: 7; width: min(340px, calc(100vw - 24px));
+      background: var(--card); color: var(--texto); border: 1px solid var(--borda); border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.28); padding: 12px;
+    }
+    .comp-site { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+    .comp-site img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+    .comp-site strong { display: block; }
+    .comp-site span { display: block; font-size: .8rem; color: var(--suave); }
+    .convite p { margin: 0 0 10px; font-size: .9rem; line-height: 1.4; }
+    .convite .linha .btn { flex: 1; }
+    #comp-qr img { display: block; margin: 0 auto 12px; width: 160px; height: 160px; border-radius: 8px; }
+    .comp-botoes { display: grid; gap: 8px; }
+    .comp-botoes .btn { width: 100%; margin: 0; text-align: center; text-decoration: none; }
+    @media (max-width: 560px) {
+      .convite { right: 12px; left: 12px; width: auto; bottom: calc(76px + var(--sel, 0px) + env(safe-area-inset-bottom, 0px)); }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .convite:not(.oculto) { animation: convite-sobe .3s ease-out; }
+      @keyframes convite-sobe { from { transform: translateY(12px); opacity: 0; } }
+    }
+
+    /* celular: cabe o botão de compartilhar sem quebrar o topo */
+    @media (max-width: 560px) {
+      .topo .logo { font-size: 1rem; white-space: nowrap; }
+      body .topo .topo-dir { gap: 4px; flex-wrap: nowrap; }
+      body .topo .topo-dir .btn.peq { padding: 8px; }
+    }
 
     /* Formulário */
     dialog { border: none; border-radius: 16px; padding: 0; width: min(520px, 94vw); max-height: 92vh; background: var(--card); color: var(--texto); }
@@ -443,6 +473,7 @@
       <div class="logo">💸 Contei-Gastos</div>
       <div class="topo-dir">
         <button type="button" id="btn-entrar" class="btn peq">Entrar</button>
+        <button type="button" class="btn sec peq btn-compartilhar" aria-label="Compartilhar">📤<span class="rot"> Compartilhar</span></button>
         <span id="usuario"></span>
         <button id="btn-sair" class="btn sec peq">Sair</button>
       </div>
@@ -749,6 +780,26 @@
     </div>
   </dialog>
 
+  <dialog id="dlg-compartilhar">
+    <div class="baixar-corpo">
+      <div class="baixar-topo">
+        <h2>📤 Compartilhar</h2>
+        <button type="button" class="btn sec peq" id="comp-fechar">Fechar</button>
+      </div>
+      <div class="comp-site">
+        <img src="icon-192.png" alt="" width="48" height="48">
+        <div><strong>Contei-Gastos</strong><span>Seus gastos, notas e garantias num só lugar.</span><span>contei-gastos.com.br</span></div>
+      </div>
+      <p class="baixar-nota">Mostre o QR Code para alguém por perto ou envie o link.</p>
+      <div id="comp-qr"></div>
+      <div class="comp-botoes">
+        <button type="button" class="btn oculto" id="comp-nativo">Enviar para…</button>
+        <a class="btn sec" id="comp-whats" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+        <button type="button" class="btn sec" id="comp-copiar">Copiar link</button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="dlg-baixar">
     <div class="baixar-corpo">
       <div class="baixar-topo">
@@ -1052,7 +1103,7 @@
     const LINKS = { playStore: "" };
 
     // Versão mostrada no rodapé (ao lado do direito autoral). Troque a cada nova versão que você publicar.
-    const VERSAO_SITE = "v22";
+    const VERSAO_SITE = "v23";
     // Versão dos Termos e Condições. Se mudar o texto, aumente o número (fica salvo na conta de quem aceitou).
     const TERMOS_VERSAO = "2";
     document.querySelectorAll(".versao-site").forEach((n) => { n.textContent = VERSAO_SITE; });
@@ -1344,7 +1395,7 @@
 
     // O login aparece por cima do app (fundo levemente embaçado) quando a pessoa tenta usar algo sem estar logada.
     // Ver o resumo, trocar de aba e de mês, e o botão "Baixar o app" continuam livres.
-    const LIVRES_SEM_LOGIN = ".abas button, #mes-ant, #mes-prox, .btn-baixar, #btn-entrar, .link-termos, .link-sugestao, .btn-sugestao, .link-novidades";
+    const LIVRES_SEM_LOGIN = ".btn-compartilhar, .abas button, #mes-ant, #mes-prox, .btn-baixar, #btn-entrar, .link-termos, .link-sugestao, .btn-sugestao, .link-novidades";
 
     function abrirLogin(origem) {
       $("tela-login").classList.remove("oculto");
@@ -2935,6 +2986,9 @@
     // ================= NOVIDADES =================
     // Para publicar uma versão nova: acrescente um bloco NO TOPO desta lista e troque VERSAO_SITE lá em cima.
     const NOVIDADES = [
+      { versao: "v23", data: "2026-12-10", itens: [
+        { titulo: "📤 Compartilhar o Contei", texto: "Agora há um botão para enviar o site a outras pessoas por link, WhatsApp ou QR Code." },
+      ] },
       { versao: "v22", data: "2026-12-07", itens: [
         { titulo: "💱 Escolha a sua moeda", texto: "Agora você escolhe a moeda dos valores, separada do idioma: real, dólar, euro, libra, peso, yuan, rupia, rublo, dirham e outras. Escolha ao criar a conta ou em Configurações. Os valores são convertidos pela cotação do dia (tudo continua guardado em reais), então o que você já lançou aparece na moeda escolhida." },
       ] },
@@ -2992,6 +3046,122 @@
       } catch (e) { return; }
       setTimeout(() => { if (!document.querySelector("dialog[open]")) abrirNovidades(); }, 900);
     }
+  </script>
+  <script>
+    // ================= COMPARTILHAR =================
+    (function () {
+      const LINK = "https://contei-gastos.com.br/";
+      const FRASE = "Seus gastos, notas e garantias num só lugar.";
+      // Frequência do convite automático (mude aqui se quiser mais ou menos vezes)
+      const PRIMEIRO = 2 * 60;               // segundos de uso até o primeiro convite
+      const ENTRE = 10 * 60;                 // segundos de uso entre um convite e outro
+      const POR_DIA = 3;                     // máximo por dia
+      const PAUSA_RECUSA = 7 * 86400000;     // depois de 2 "Agora não" seguidos
+      const PAUSA_ENVIO = 30 * 86400000;     // depois que a pessoa compartilha
+      const SOME_EM = 25000;                 // o cartão sai sozinho
+
+      const dlg = $("dlg-compartilhar");
+      let cartao = null, relogio = null, uso = 0, proximo = PRIMEIRO;
+
+      function ler() { try { return JSON.parse(localStorage.getItem("contei_convite")) || {}; } catch (e) { return {}; } }
+      function gravar(d) { try { localStorage.setItem("contei_convite", JSON.stringify(d)); } catch (e) {} }
+
+      function fecharCartao() {
+        clearTimeout(relogio);
+        if (cartao) cartao.classList.add("oculto");
+      }
+      function compartilhou() {
+        gravar(Object.assign(ler(), { pausaAte: Date.now() + PAUSA_ENVIO, recusas: 0 }));
+      }
+      async function enviarNativo() {
+        try {
+          await navigator.share({ title: "Contei-Gastos", text: tx(FRASE), url: LINK });
+          compartilhou(); fecharCartao(); if (dlg.open) dlg.close();
+        } catch (e) { /* a pessoa fechou a janela do aparelho */ }
+      }
+
+      async function abrirCompartilhar() {
+        fecharCartao();
+        $("comp-whats").href = "https://wa.me/?text=" + encodeURIComponent(tx(FRASE) + " " + LINK);
+        $("comp-nativo").classList.toggle("oculto", !navigator.share);
+        $("comp-copiar").textContent = "Copiar link";
+        if (!dlg.open) dlg.showModal();
+        if (!$("comp-qr").firstChild && await carregarQR()) {
+          try {
+            const q = window.qrcode(0, "M");
+            q.addData(LINK); q.make();
+            $("comp-qr").replaceChildren(el("img", { src: q.createDataURL(6, 2), alt: "QR Code do Contei-Gastos" }));
+          } catch (e) { /* sem QR: os botões continuam funcionando */ }
+        }
+      }
+
+      function criarCartao() {
+        const agoraNao = el("button", { type: "button", class: "btn sec peq", text: "Agora não", onclick: () => {
+          const d = ler();
+          d.recusas = (d.recusas || 0) + 1;
+          if (d.recusas >= 2) { d.pausaAte = Date.now() + PAUSA_RECUSA; d.recusas = 0; }
+          gravar(d); fecharCartao();
+        } });
+        const enviar = el("button", { type: "button", class: "btn peq", text: "Compartilhar",
+          onclick: () => (navigator.share ? enviarNativo() : abrirCompartilhar()) });
+        const c = el("aside", { class: "convite oculto", "aria-label": "Compartilhar" },
+          el("div", { class: "comp-site" },
+            el("img", { src: "icon-192.png", alt: "" }),
+            el("div", {}, el("strong", { text: "Contei-Gastos" }), el("span", { text: "contei-gastos.com.br" }))),
+          el("p", { text: "Conhece alguém que quer organizar os gastos? Compartilhe o Contei-Gastos." }),
+          el("div", { class: "linha" }, agoraNao, enviar));
+        $("tela-app").append(c);
+        return c;
+      }
+
+      // Só mostra quando não atrapalha: logado, sem janela aberta, sem digitar e longe do aviso de apoio
+      function podeMostrar() {
+        const d = ler();
+        const hoje = new Date().toDateString();
+        const foco = document.activeElement;
+        let apoio = 0;
+        try { apoio = Number(localStorage.getItem("promo_ultimo") || 0); } catch (e) {}
+        return !!estado.usuarioId
+          && !document.querySelector("dialog[open]")
+          && !(foco && /^(INPUT|TEXTAREA|SELECT)$/.test(foco.tagName))
+          && Date.now() - apoio > 5 * 60000
+          && Date.now() > (d.pausaAte || 0)
+          && !(d.dia === hoje && d.vezes >= POR_DIA);
+      }
+
+      function sumirDepois() {
+        clearTimeout(relogio);
+        relogio = setTimeout(() => {
+          // não some enquanto a pessoa está com o mouse ou o teclado nele
+          if (cartao.matches(":hover, :focus-within")) sumirDepois(); else fecharCartao();
+        }, SOME_EM);
+      }
+
+      // Conta só o tempo com o app na tela e com a pessoa logada
+      setInterval(() => {
+        if (document.hidden || !estado.usuarioId) return;
+        uso += 5;
+        if (uso < proximo || !podeMostrar()) return;
+        const d = ler(), hoje = new Date().toDateString();
+        d.vezes = d.dia === hoje ? d.vezes + 1 : 1;
+        d.dia = hoje;
+        gravar(d);
+        proximo = uso + ENTRE;
+        cartao = cartao || criarCartao();
+        cartao.classList.remove("oculto");
+        sumirDepois();
+      }, 5000);
+
+      document.addEventListener("click", (e) => { if (e.target.closest(".btn-compartilhar")) abrirCompartilhar(); });
+      $("comp-fechar").addEventListener("click", () => dlg.close());
+      dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+      $("comp-nativo").addEventListener("click", enviarNativo);
+      $("comp-whats").addEventListener("click", compartilhou);
+      $("comp-copiar").addEventListener("click", async () => {
+        try { await navigator.clipboard.writeText(LINK); $("comp-copiar").textContent = "Copiado! ✓"; compartilhou(); }
+        catch (e) { $("comp-copiar").textContent = LINK; }
+      });
+    })();
   </script>
 </body>
 </html>
