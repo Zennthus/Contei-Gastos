@@ -14,20 +14,23 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="icon" type="image/png" href="icon-192.png">
-  <title>Contei-Gastos</title>
-  <meta name="description" content="Seus gastos, notas e garantias num só lugar.">
+  <title>Contei-Gastos · Controle seus gastos de graça</title>
+  <meta name="description" content="Anote entradas e gastos, veja suas contas a vencer e guarde notas fiscais e garantias. Grátis, em vários idiomas e moedas.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Contei-Gastos">
-  <meta property="og:title" content="Contei-Gastos">
-  <meta property="og:description" content="Seus gastos, notas e garantias num só lugar.">
+  <meta property="og:title" content="Contei-Gastos · Controle seus gastos de graça">
+  <meta property="og:description" content="Anote entradas e gastos, veja suas contas a vencer e guarde notas fiscais e garantias. Grátis, em vários idiomas e moedas.">
   <meta property="og:url" content="https://contei-gastos.com.br/">
-  <meta property="og:image" content="https://contei-gastos.com.br/og-image.png">
+  <meta property="og:image" content="https://contei-gastos.com.br/og-contei.png">
+  <meta property="og:image:alt" content="Logo do Contei-Gastos: Seus gastos, notas e garantias num só lugar.">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:locale" content="pt_BR">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://contei-gastos.com.br/og-image.png">
+  <meta name="twitter:title" content="Contei-Gastos · Controle seus gastos de graça">
+  <meta name="twitter:description" content="Anote entradas e gastos, veja suas contas a vencer e guarde notas fiscais e garantias. Grátis, em vários idiomas e moedas.">
+  <meta name="twitter:image" content="https://contei-gastos.com.br/og-contei.png">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -1103,7 +1106,7 @@
     const LINKS = { playStore: "" };
 
     // Versão mostrada no rodapé (ao lado do direito autoral). Troque a cada nova versão que você publicar.
-    const VERSAO_SITE = "v23";
+    const VERSAO_SITE = "v24";
     // Versão dos Termos e Condições. Se mudar o texto, aumente o número (fica salvo na conta de quem aceitou).
     const TERMOS_VERSAO = "2";
     document.querySelectorAll(".versao-site").forEach((n) => { n.textContent = VERSAO_SITE; });
@@ -2986,6 +2989,9 @@
     // ================= NOVIDADES =================
     // Para publicar uma versão nova: acrescente um bloco NO TOPO desta lista e troque VERSAO_SITE lá em cima.
     const NOVIDADES = [
+      { versao: "v24", data: "2026-12-10", itens: [
+        { titulo: "🔗 Link mais bonito ao compartilhar", texto: "Ao enviar o link do Contei, aparece a logo e uma mensagem convidativa. A mensagem pronta do botão Compartilhar também ficou mais animada." },
+      ] },
       { versao: "v23", data: "2026-12-10", itens: [
         { titulo: "📤 Compartilhar o Contei", texto: "Agora há um botão para enviar o site a outras pessoas por link, WhatsApp ou QR Code." },
       ] },
@@ -3051,7 +3057,7 @@
     // ================= COMPARTILHAR =================
     (function () {
       const LINK = "https://contei-gastos.com.br/";
-      const FRASE = "Seus gastos, notas e garantias num só lugar.";
+      const FRASE = "Olha esse aplicativo que achei pra controlar gastos! 💸 Dá pra anotar entradas e saídas, ver contas a vencer e guardar notas fiscais e garantias. E é grátis 👇";
       // Frequência do convite automático (mude aqui se quiser mais ou menos vezes)
       const PRIMEIRO = 2 * 60;               // segundos de uso até o primeiro convite
       const ENTRE = 10 * 60;                 // segundos de uso entre um convite e outro
@@ -3082,7 +3088,7 @@
 
       async function abrirCompartilhar() {
         fecharCartao();
-        $("comp-whats").href = "https://wa.me/?text=" + encodeURIComponent(tx(FRASE) + " " + LINK);
+        $("comp-whats").href = "https://wa.me/?text=" + encodeURIComponent(tx(FRASE) + "\n\n" + LINK);
         $("comp-nativo").classList.toggle("oculto", !navigator.share);
         $("comp-copiar").textContent = "Copiar link";
         if (!dlg.open) dlg.showModal();
