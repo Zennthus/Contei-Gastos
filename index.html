@@ -1106,7 +1106,7 @@
     const LINKS = { playStore: "" };
 
     // Versão mostrada no rodapé (ao lado do direito autoral). Troque a cada nova versão que você publicar.
-    const VERSAO_SITE = "v24";
+    const VERSAO_SITE = "v25";
     // Versão dos Termos e Condições. Se mudar o texto, aumente o número (fica salvo na conta de quem aceitou).
     const TERMOS_VERSAO = "2";
     document.querySelectorAll(".versao-site").forEach((n) => { n.textContent = VERSAO_SITE; });
@@ -2989,6 +2989,9 @@
     // ================= NOVIDADES =================
     // Para publicar uma versão nova: acrescente um bloco NO TOPO desta lista e troque VERSAO_SITE lá em cima.
     const NOVIDADES = [
+      { versao: "v25", data: "2026-12-10", itens: [
+        { titulo: "📲 Compartilhar pelo celular com banner", texto: "No celular, o botão Compartilhar agora abre a janela do aparelho, e o link chega com a logo e a prévia bonita." },
+      ] },
       { versao: "v24", data: "2026-12-10", itens: [
         { titulo: "🔗 Link mais bonito ao compartilhar", texto: "Ao enviar o link do Contei, aparece a logo e uma mensagem convidativa. A mensagem pronta do botão Compartilhar também ficou mais animada." },
       ] },
@@ -3066,6 +3069,7 @@
       const PAUSA_ENVIO = 30 * 86400000;     // depois que a pessoa compartilha
       const SOME_EM = 25000;                 // o cartão sai sozinho
 
+      const CELULAR = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
       const dlg = $("dlg-compartilhar");
       let cartao = null, relogio = null, uso = 0, proximo = PRIMEIRO;
 
@@ -3090,6 +3094,9 @@
         fecharCartao();
         $("comp-whats").href = "https://wa.me/?text=" + encodeURIComponent(tx(FRASE) + "\n\n" + LINK);
         $("comp-nativo").classList.toggle("oculto", !navigator.share);
+        // No celular, a janela de compartilhar do aparelho faz o WhatsApp montar a prévia do link (banner);
+        // o link direto do WhatsApp (wa.me) deixa a mensagem pronta mas sem banner. No computador continua o botão do WhatsApp.
+        $("comp-whats").classList.toggle("oculto", CELULAR && !!navigator.share);
         $("comp-copiar").textContent = "Copiar link";
         if (!dlg.open) dlg.showModal();
         if (!$("comp-qr").firstChild && await carregarQR()) {
