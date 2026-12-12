@@ -358,6 +358,50 @@
     .abas button { flex: 1 1 auto; min-width: 0; white-space: nowrap; padding-left: 6px; padding-right: 6px; }
     @media (max-width: 640px) { .abas button { font-size: .78rem; } }
     @media (max-width: 420px) { .abas button { font-size: .72rem; padding-left: 3px; padding-right: 3px; } }
+      /* ----- Nota fiscal por QR Code (v26) ----- */
+    .btn-scan { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; border: 1.5px dashed var(--primaria); background: rgba(79, 70, 229, .08); color: var(--texto); font: inherit; cursor: pointer; }
+    .btn-scan .scan-ico { font-size: 1.7rem; line-height: 1; }
+    .btn-scan .scan-txt { display: grid; gap: 2px; }
+    .btn-scan small { color: var(--suave); font-size: .8rem; }
+    .btn-scan.pulsar { animation: nf-pulsa 1.1s ease-in-out 5; }
+    @keyframes nf-pulsa { 0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, .5); } 50% { box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); } }
+    .nf-corpo { padding: 20px 20px calc(22px + env(safe-area-inset-bottom, 0px)); }
+    .nf-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+    .nf-topo h2, .nf-tut h2 { margin: 0; font-size: 1.15rem; }
+    .nf-nota { color: var(--suave); font-size: .9rem; line-height: 1.5; margin: 0 0 14px; }
+    .nf-nota.alerta { color: var(--alerta); }
+    .scan-visor { position: relative; background: #000; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 3; margin-bottom: 10px; }
+    .scan-visor video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .scan-moldura { position: absolute; inset: 18% 22%; border: 3px solid rgba(255, 255, 255, .9); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); pointer-events: none; }
+    .scan-status { min-height: 1.4em; font-size: .9rem; color: var(--suave); margin: 0 0 12px; text-align: center; }
+    .scan-status.erro { color: var(--perigo); }
+    .scan-manual { margin-top: 4px; }
+    .scan-manual summary { cursor: pointer; color: var(--suave); font-size: .9rem; padding: 8px 0; }
+    .scan-manual label { display: block; font-size: .85rem; color: var(--suave); margin: 6px 0 5px; }
+    .scan-manual input { margin-bottom: 10px; }
+    .nf-itens { display: grid; gap: 8px; margin: 4px 0 10px; }
+    .nf-item { border: 1px solid var(--borda); border-radius: 12px; padding: 10px; display: grid; gap: 8px; background: var(--card); }
+    .nf-item.fora { opacity: .5; }
+    .nf-l1 { display: flex; align-items: center; gap: 10px; }
+    .nf-l2 { display: grid; grid-template-columns: 110px auto 1fr; align-items: center; gap: 8px; }
+    .nf-chk { width: 22px; height: 22px; min-height: 0; flex: none; accent-color: var(--primaria); }
+    .nf-nome, .nf-valor, .nf-cat { min-width: 0; }
+    .nf-ponto-cat { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .nf-item input.erro { border-color: var(--perigo); }
+    .nf-totais { display: grid; gap: 4px; margin: 10px 0; }
+    .nf-tot { display: flex; justify-content: space-between; gap: 12px; font-size: .95rem; }
+    .nf-nota-peq { font-size: .8rem; color: var(--suave); }
+    .nf-nota-peq.alerta { color: var(--alerta); }
+    .nf-tut { text-align: center; }
+    .nf-pontos { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+    .nf-ponto { width: 9px; height: 9px; border-radius: 50%; background: var(--borda); }
+    .nf-ponto.feito { background: var(--primaria); opacity: .5; }
+    .nf-ponto.on { background: var(--primaria); width: 22px; border-radius: 6px; }
+    .nf-ilus svg { width: 100%; max-width: 280px; height: auto; }
+    .nf-tut .check { text-align: left; margin: 0 0 14px; }
+    #dlg-nf-rev .rodape-form { position: sticky; bottom: calc(-22px - env(safe-area-inset-bottom, 0px)); background: var(--card); padding: 12px 0 calc(22px + env(safe-area-inset-bottom, 0px)); margin: 0 0 calc(-22px - env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--borda); }
+    .nf-tut h2 { margin: 0 0 8px; }
+    .nf-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); max-width: min(92vw, 460px); background: var(--texto); color: var(--bg); padding: 12px 16px; border-radius: 12px; font-size: .9rem; line-height: 1.4; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); z-index: 9999; }
   </style>
 </head>
 <body class="auth-pendente">
@@ -594,6 +638,11 @@
       <form id="form-gasto">
         <h2 id="form-titulo">Novo gasto</h2>
 
+        <button type="button" id="btn-scan-nota" class="btn-scan">
+          <span class="scan-ico" aria-hidden="true">📷</span>
+          <span class="scan-txt"><strong>Escanear nota fiscal</strong><small>Leia o QR Code e lance todos os itens de uma vez</small></span>
+        </button>
+
         <div class="campo">
           <label for="f-produto">Descrição</label>
           <input id="f-produto" required maxlength="120" placeholder="Ex.: Conta de luz, Fone Bluetooth">
@@ -666,6 +715,59 @@
       </div>
       <p class="baixar-nota" style="margin:0 0 12px">Gastos e entradas que se repetem todo mês (aluguel, salário, assinaturas) são lançados sozinhos no dia combinado. Ao excluir, o que já foi lançado continua nas listas.</p>
       <ul id="lista-recorrentes" class="lista"></ul>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-scan">
+    <div class="nf-corpo">
+      <div class="nf-topo">
+        <h2>📷 Escanear nota fiscal</h2>
+        <button type="button" class="btn sec peq" id="scan-fechar">Fechar</button>
+      </div>
+      <p class="nf-nota">Aponte a câmera para o QR Code da nota fiscal (NFC-e). Ele fica no rodapé do cupom.</p>
+      <div class="scan-visor"><video id="scan-video" playsinline muted></video><div class="scan-moldura"></div></div>
+      <div id="scan-status" class="scan-status" role="status">Abrindo a câmera…</div>
+      <button type="button" class="btn sec cheio" id="scan-foto">🖼️ Escolher foto da nota</button>
+      <input type="file" id="scan-arquivo" accept="image/*" hidden>
+      <details id="scan-manual" class="scan-manual">
+        <summary>Digitar o link ou a chave</summary>
+        <label for="scan-texto">Cole o link do QR Code ou os 44 números da chave de acesso</label>
+        <input id="scan-texto" autocomplete="off" inputmode="url" placeholder="https://… ou 4126…">
+        <button type="button" class="btn cheio" id="scan-ler">Ler nota</button>
+      </details>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-nf-rev">
+    <div class="nf-corpo">
+      <div class="nf-topo"><h2>🧾 Revisar itens da nota</h2></div>
+      <p class="nf-nota" id="nf-aviso"></p>
+      <div class="grid2">
+        <div class="campo"><label for="nf-loja">Loja / Local</label><input id="nf-loja" maxlength="80" autocomplete="off"></div>
+        <div class="campo"><label for="nf-data">Data da compra</label><input id="nf-data" type="date" required></div>
+      </div>
+      <div id="nf-itens" class="nf-itens"></div>
+      <button type="button" class="btn sec peq" id="nf-add">+ Adicionar item</button>
+      <div class="nf-totais" id="nf-totais"></div>
+      <p class="nf-nota">Depois de salvar, você ainda pode corrigir qualquer gasto em “Editar”.</p>
+      <div class="rodape-form">
+        <button type="button" class="btn sec" id="nf-cancelar">Cancelar</button>
+        <button type="button" class="btn" id="nf-salvar">Salvar gastos</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-nf-tut" aria-labelledby="nt-titulo">
+    <div class="nf-corpo nf-tut">
+      <div class="nf-pontos" id="nt-pontos"></div>
+      <div class="nf-ilus" id="nt-ilus"></div>
+      <h2 id="nt-titulo"></h2>
+      <p class="nf-nota" id="nt-texto"></p>
+      <label class="check oculto" id="nt-ciente-wrap"><input type="checkbox" id="nt-ciente" style="width:auto;min-height:0"> Entendi que preciso conferir os itens antes de salvar</label>
+      <div class="rodape-form">
+        <button type="button" class="btn sec" id="nt-voltar">Voltar</button>
+        <button type="button" class="btn" id="nt-prox">Próximo</button>
+      </div>
     </div>
   </dialog>
 
@@ -1106,7 +1208,7 @@
     const LINKS = { playStore: "" };
 
     // Versão mostrada no rodapé (ao lado do direito autoral). Troque a cada nova versão que você publicar.
-    const VERSAO_SITE = "v25";
+    const VERSAO_SITE = "v26";
     // Versão dos Termos e Condições. Se mudar o texto, aumente o número (fica salvo na conta de quem aceitou).
     const TERMOS_VERSAO = "2";
     document.querySelectorAll(".versao-site").forEach((n) => { n.textContent = VERSAO_SITE; });
@@ -2989,6 +3091,10 @@
     // ================= NOVIDADES =================
     // Para publicar uma versão nova: acrescente um bloco NO TOPO desta lista e troque VERSAO_SITE lá em cima.
     const NOVIDADES = [
+      { versao: "v26", data: "2026-12-12", itens: [
+        { titulo: "🧾 Escaneie a nota fiscal", texto: "Em “+ Novo gasto”, toque em “Escanear nota fiscal” e aponte a câmera para o QR Code do cupom (NFC-e), ou escolha uma foto dele. O Contei lê os itens e coloca cada um em uma das suas categorias. Você confere tudo antes de salvar e ainda pode corrigir depois em “Editar”." },
+        { titulo: "👋 Tutorial rápido", texto: "Na primeira vez que tocar em “+ Novo gasto” depois desta atualização, um passo a passo mostra como usar o novo recurso." },
+      ] },
       { versao: "v25", data: "2026-12-10", itens: [
         { titulo: "📲 Compartilhar pelo celular com banner", texto: "No celular, o botão Compartilhar agora abre a janela do aparelho, e o link chega com a logo e a prévia bonita." },
       ] },
@@ -3173,6 +3279,424 @@
       $("comp-copiar").addEventListener("click", async () => {
         try { await navigator.clipboard.writeText(LINK); $("comp-copiar").textContent = "Copiado! ✓"; compartilhou(); }
         catch (e) { $("comp-copiar").textContent = LINK; }
+      });
+    })();
+  </script>
+  <script>
+    // ================= NOTA FISCAL POR QR CODE (v26) =================
+    // Escaneia o QR Code da NFC-e, busca os itens (função "ler-nfce" no Supabase) e lança cada item como um gasto,
+    // numa categoria que a pessoa já tem. Antes de salvar, ela revisa tudo. Também tem o tutorial obrigatório
+    // da primeira vez em "Novo gasto" depois desta atualização.
+    (function () {
+      // ---------- partes puras (sem tela) ----------
+      /*PURAS_INICIO*/
+      const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+      // Aceita o texto do QR Code (link da SEFAZ), um link colado ou os 44 números da chave de acesso
+      function interpretarQr(texto) {
+        const t = String(texto || "").trim();
+        const soDigitos = t.replace(/\s+/g, "");
+        if (/^\d{44}$/.test(soDigitos)) return { chave: soDigitos, url: null };
+        const m = t.match(/https?:\/\/[^\s"'<>]+/i);
+        if (!m) return null;
+        let u;
+        try { u = new URL(m[0]); } catch (e) { return null; }
+        if (!/(^|\.)gov\.br$/i.test(u.hostname)) return null;
+        const k = m[0].match(/\d{44}/);
+        if (!k) return null;
+        return { chave: k[0], url: m[0] };
+      }
+      function dadosDaChave(chave) {
+        const aa = chave.slice(2, 4), mm = chave.slice(4, 6), c = chave.slice(6, 20);
+        const cnpj = c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3.$4-$5").replace(/^(\d{2}\.\d{3}\.\d{3})\.(\d{4})/, "$1/$2");
+        const ano = 2000 + Number(aa), mes = Number(mm);
+        const h = new Date();
+        const data = (h.getFullYear() === ano && h.getMonth() + 1 === mes) ? null : `${ano}-${String(mes).padStart(2, "0")}-01`;
+        return { cnpj, data };
+      }
+
+      // Palavras que indicam a categoria de cada item (as categorias são as padrão do Contei; só vale se a pessoa ainda tiver a categoria)
+      const RE = (lista) => new RegExp("\\b(?:" + lista + ")s?\\b");
+      const REGRAS_ITEM = [
+        ["Saúde", RE("dipirona|paracetamol|ibuprofeno|vitamina|remedio|medicamento|comprimido|capsula|xarope|antibiotico|curativo|band aid|termometro|alcool gel|omeprazol|losartana|dorflex|neosaldina|buscopan|soro fisiologico|protetor solar|preservativo|analgesico|anti inflamatorio|colirio|pomada")],
+        ["Transporte", RE("gasolina|etanol|alcool comum|diesel|combustivel|gnv|estacionamento|pedagio|passagem|uber|oleo motor|oleo lubrificante|aditivo|lavagem|lubrificante")],
+        ["Eletrônicos", RE("carregador|cabo usb|cabo hdmi|cabo lightning|fone|pilha|bateria|mouse|teclado|pen drive|cartao de memoria|celular|smartphone|tablet|notebook|monitor|adaptador|roteador|hdmi|usb|power bank|caixa de som")],
+        ["Roupas", RE("camiseta|camisa|calca|bermuda|meia|cueca|calcinha|sutia|tenis|sandalia|chinelo|sapato|vestido|saia|jaqueta|moletom|bone|blusa|pijama")],
+        ["Educação", RE("caderno|caneta|lapis|borracha|apontador|livro|apostila|mochila escolar|papel sulfite|sulfite|cola bastao|estojo|regua|curso|mensalidade escolar")],
+        ["Casa", RE("lampada|vassoura|rodo|balde|panela|frigideira|copo|prato|talher|tomada|extensao|fita isolante|parafuso|prego|tinta|pincel|cola|fechadura|cadeado|toalha de banho|lencol|travesseiro|tapete|cortina|organizador|pote|garrafa termica|ferramenta")],
+        ["Lazer", RE("ingresso|cinema|jogo|brinquedo|boneca|bola|baralho|cerveja|vinho|vodka|whisky|cachaca|espumante|chopp|cigarro|narguile")],
+      ];
+      const REGRA_PRONTA = ["Alimentação", RE("lanche|hamburguer|burger|pizza|marmita|refeicao|prato feito|salgado|pastel|coxinha|esfiha|sorvete|acai|milkshake|sanduiche|cafe expresso|cappuccino|combo|porcao|buffet|quentinha")];
+      const REGRA_MERCADO = ["Mercado", RE("arroz|feijao|leite|acucar|cafe|farinha|oleo|sal|macarrao|molho|extrato|biscoito|bolacha|pao|queijo|presunto|mortadela|carne|frango|linguica|salsicha|ovo|manteiga|margarina|iogurte|fruta|banana|maca|laranja|tomate|cebola|batata|alface|cenoura|detergente|sabao|amaciante|desinfetante|agua sanitaria|papel higienico|papel toalha|shampoo|condicionador|sabonete|desodorante|creme dental|pasta de dente|escova de dente|esponja|saco de lixo|refrigerante|suco|agua mineral|agua|chocolate|bala|chiclete|achocolatado|cereal|aveia|milho|ervilha|atum|sardinha|maionese|ketchup|mostarda|tempero|vinagre|gelatina|fermento|trigo|fuba|absorvente|fralda|fio dental|cotonete|algodao")];
+      const REGRAS_LOJA = [
+        ["Mercado", /mercado|supermercado|atacad|assai|carrefour|condor|muffato|angeloni|festval|giassi|bistek|hortifruti|sacolao|acougue|emporio|makro|\bbig\b|\bextra\b/],
+        ["Saúde", /farmacia|drogaria|droga|panvel|pague menos|raia|drogasil|nissei|onofre/],
+        ["Transporte", /\bposto\b|ipiranga|shell|petrobras|combustive/],
+        ["Alimentação", /padaria|restaurante|lanchonete|pizzaria|hamburgueria|churrascaria|sorveteria|cafeteria|mc ?donald|burger king|subway|bobs|doceria|confeitaria/],
+        ["Educação", /papelaria|livraria/],
+        ["Roupas", /calcad|\bmoda\b|modas|roupas|renner|riachuelo|marisa|hering/],
+        ["Eletrônicos", /eletr|informatica|celular/],
+        ["Casa", /constru|ferragem|madeireira|leroy|telhanorte|moveis|bazar|utilidades|cama mesa/],
+      ];
+
+      // Escolhe SEMPRE uma categoria que a pessoa já tem. nomes = nomes das categorias dela; historico = gastos já lançados
+      function sugerirCategoria(item, loja, nomes, historico) {
+        const existe = (n) => nomes.find((x) => norm(x) === norm(n)) || null;
+        const nome = norm(item);
+        // 1) o que ela já escolheu antes para o mesmo item
+        if (nome) {
+          const antes = historico.find((c) => c.categoria && norm(c.produto) === nome && existe(c.categoria));
+          if (antes) return existe(antes.categoria);
+        }
+        // 2) palavras que mostram do que se trata (remédio, combustível, roupa…)
+        for (const [cat, re] of REGRAS_ITEM) { if (re.test(nome) && existe(cat)) return existe(cat); }
+        // 3) o tipo de loja (mercado, farmácia, posto…)
+        const l = norm(loja);
+        if (l) for (const [cat, re] of REGRAS_LOJA) { if (re.test(l) && existe(cat)) return existe(cat); }
+        // 4) comida pronta ou de mercado
+        for (const [cat, re] of [REGRA_PRONTA, REGRA_MERCADO]) { if (re.test(nome) && existe(cat)) return existe(cat); }
+        // 5) sem pista: "Outros" (ou a primeira categoria dela)
+        return existe("Outros") || nomes[0] || "";
+      }
+      /*PURAS_FIM*/
+
+      // ---------- tutorial obrigatório ----------
+      const IL_NOTA = '<svg viewBox="0 0 240 120" role="img" aria-hidden="true"><rect x="78" y="6" width="84" height="108" rx="6" style="fill:var(--card);stroke:var(--borda);stroke-width:2"/><g style="fill:var(--borda)"><rect x="90" y="18" width="60" height="5" rx="2"/><rect x="90" y="29" width="44" height="5" rx="2"/><rect x="90" y="40" width="52" height="5" rx="2"/></g><g style="fill:var(--texto)"><rect x="100" y="56" width="12" height="12"/><rect x="128" y="56" width="12" height="12"/><rect x="100" y="84" width="12" height="12"/><rect x="118" y="62" width="5" height="5"/><rect x="118" y="74" width="5" height="5"/><rect x="128" y="76" width="5" height="5"/><rect x="136" y="88" width="5" height="5"/><rect x="122" y="88" width="5" height="5"/></g><path d="M94 52v-6h6M146 52v-6h-6M94 100v6h6M146 100v6h-6" style="fill:none;stroke:var(--primaria);stroke-width:3;stroke-linecap:round"/></svg>';
+      const IL_CAMERA = '<svg viewBox="0 0 240 120" role="img" aria-hidden="true"><rect x="84" y="4" width="72" height="112" rx="12" style="fill:var(--card);stroke:var(--texto);stroke-width:2.5"/><rect x="96" y="22" width="48" height="48" rx="4" style="fill:var(--bg);stroke:var(--borda)"/><g style="fill:var(--texto)"><rect x="104" y="30" width="10" height="10"/><rect x="126" y="30" width="10" height="10"/><rect x="104" y="52" width="10" height="10"/><rect x="120" y="46" width="5" height="5"/><rect x="128" y="56" width="5" height="5"/></g><rect x="92" y="44" width="56" height="3" rx="1.5" style="fill:var(--perigo);opacity:.85"/><rect x="100" y="84" width="40" height="18" rx="9" style="fill:var(--primaria)"/></svg>';
+      const IL_CATEGORIAS = '<svg viewBox="0 0 240 120" role="img" aria-hidden="true"><g style="fill:var(--card);stroke:var(--borda);stroke-width:2"><rect x="30" y="10" width="180" height="26" rx="8"/><rect x="30" y="47" width="180" height="26" rx="8"/><rect x="30" y="84" width="180" height="26" rx="8"/></g><g style="fill:var(--borda)"><rect x="44" y="20" width="62" height="6" rx="3"/><rect x="44" y="57" width="50" height="6" rx="3"/><rect x="44" y="94" width="70" height="6" rx="3"/></g><rect x="136" y="16" width="62" height="14" rx="7" style="fill:#f97316"/><rect x="136" y="53" width="62" height="14" rx="7" style="fill:#ec4899"/><rect x="136" y="90" width="62" height="14" rx="7" style="fill:#3b82f6"/></svg>';
+      const IL_REVISAR = '<svg viewBox="0 0 240 120" role="img" aria-hidden="true"><g style="fill:var(--card);stroke:var(--borda);stroke-width:2"><rect x="30" y="10" width="180" height="26" rx="8"/><rect x="30" y="47" width="180" height="26" rx="8"/><rect x="30" y="84" width="180" height="26" rx="8"/></g><g style="fill:none;stroke:var(--ok);stroke-width:4;stroke-linecap:round;stroke-linejoin:round"><path d="M44 23l6 6 11-12"/><path d="M44 60l6 6 11-12"/></g><g style="fill:var(--borda)"><rect x="72" y="20" width="80" height="6" rx="3"/><rect x="72" y="57" width="64" height="6" rx="3"/><rect x="72" y="94" width="76" height="6" rx="3"/></g><path d="M168 104l22-22 8 8-22 22-10 2z" style="fill:var(--alerta)"/></svg>';
+      const PASSOS = [
+        { svg: IL_NOTA, titulo: "Novidade: lance a nota fiscal em segundos", texto: "Em vez de digitar item por item, você escaneia o QR Code da nota fiscal do mercado, da farmácia, do posto… e o Contei lança tudo para você." },
+        { svg: IL_CAMERA, titulo: "1. Escaneie o QR Code", texto: "Em “+ Novo gasto”, toque em “Escanear nota fiscal” e aponte a câmera para o QR Code que fica no rodapé do cupom (NFC-e). Também dá para escolher uma foto da nota." },
+        { svg: IL_CATEGORIAS, titulo: "2. Cada item vai para uma categoria", texto: "O Contei lê todos os itens e coloca cada um em uma das categorias que você já tem, usando o que você já lançou antes como pista." },
+        { svg: IL_REVISAR, titulo: "3. Confira antes de salvar", texto: "Você revisa a lista e muda a categoria, o nome ou o valor do que estiver errado. Só depois salva. E, depois de salvo, ainda dá para corrigir qualquer gasto em “Editar”." },
+      ];
+      let passo = 0, aoConcluir = null, tutorialConcluido = false;
+
+      const chaveTut = () => "contei_tut_nfce_" + (estado.usuarioId || "");
+      function tutorialFeitoLocal() { try { return localStorage.getItem(chaveTut()) === "1"; } catch (e) { return false; } }
+      async function tutorialFeito() {
+        if (tutorialFeitoLocal()) return true;
+        try {
+          const { data } = await db.auth.getSession();
+          const meta = data && data.session && data.session.user && data.session.user.user_metadata;
+          if (meta && meta.tutorial_nfce) { try { localStorage.setItem(chaveTut(), "1"); } catch (e) {} return true; }
+        } catch (e) {}
+        return false;
+      }
+      function marcarTutorialFeito() {
+        try { localStorage.setItem(chaveTut(), "1"); } catch (e) {}
+        try { Promise.resolve(db.auth.updateUser({ data: { tutorial_nfce: true } })).catch(() => {}); } catch (e) {}
+      }
+
+      function desenharPasso() {
+        const p = PASSOS[passo], ultimo = passo === PASSOS.length - 1;
+        $("nt-ilus").innerHTML = p.svg;
+        $("nt-titulo").textContent = p.titulo;
+        $("nt-texto").textContent = p.texto;
+        $("nt-pontos").replaceChildren(...PASSOS.map((_, i) => el("span", { class: "nf-ponto" + (i === passo ? " on" : i < passo ? " feito" : "") })));
+        $("nt-voltar").style.visibility = passo === 0 ? "hidden" : "visible";
+        $("nt-ciente-wrap").classList.toggle("oculto", !ultimo);
+        $("nt-prox").textContent = ultimo ? "Entendi, vamos lá!" : "Próximo";
+        $("nt-prox").disabled = ultimo && !$("nt-ciente").checked;
+      }
+      function abrirTutorial(depois) {
+        passo = 0; aoConcluir = depois; tutorialConcluido = false;
+        $("nt-ciente").checked = false;
+        desenharPasso();
+        if (!$("dlg-nf-tut").open) $("dlg-nf-tut").showModal();
+      }
+      // Obrigatório: não fecha com Esc, nem tocando fora, nem por botão de fechar
+      $("dlg-nf-tut").addEventListener("cancel", (e) => e.preventDefault());
+      $("dlg-nf-tut").addEventListener("close", () => { if (!tutorialConcluido) $("dlg-nf-tut").showModal(); });
+      $("nt-voltar").addEventListener("click", () => { if (passo > 0) { passo--; desenharPasso(); } });
+      $("nt-ciente").addEventListener("change", desenharPasso);
+      $("nt-prox").addEventListener("click", () => {
+        if (passo < PASSOS.length - 1) { passo++; desenharPasso(); return; }
+        if (!$("nt-ciente").checked) return;
+        tutorialConcluido = true;
+        marcarTutorialFeito();
+        $("dlg-nf-tut").close();
+        const f = aoConcluir; aoConcluir = null;
+        if (f) f();
+        const b = $("btn-scan-nota");
+        b.classList.add("pulsar");
+        setTimeout(() => b.classList.remove("pulsar"), 6000);
+      });
+
+      // "+ Novo gasto" (e só ele; "Editar" continua igual) passa pelo tutorial na primeira vez
+      const abrirFormOriginal = abrirForm;
+      abrirForm = function (c = null) {
+        $("btn-scan-nota").classList.toggle("oculto", !!c);
+        if (c || !estado.usuarioId || tutorialFeitoLocal()) return abrirFormOriginal(c);
+        tutorialFeito().then((feito) => { if (feito) abrirFormOriginal(null); else abrirTutorial(() => abrirFormOriginal(null)); });
+      };
+
+      // ---------- câmera e leitura do QR Code ----------
+      let stream = null, loopAtivo = false, lendo = false, detector = null, ultimoErroEm = 0;
+      const statusScan = (t, erro) => { const s = $("scan-status"); s.textContent = t; s.classList.toggle("erro", !!erro); };
+
+      function pararCamera() {
+        loopAtivo = false;
+        if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+        const v = $("scan-video"); if (v) v.srcObject = null;
+      }
+      async function carregarJsQR() {
+        if (window.jsQR) return window.jsQR;
+        await new Promise((ok, no) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
+          s.onload = ok; s.onerror = no; document.head.append(s);
+        });
+        return window.jsQR;
+      }
+      // Lê um QR Code de um <canvas>: usa o leitor do próprio navegador quando existe e a biblioteca jsQR como reserva
+      async function decodificar(cv) {
+        if ("BarcodeDetector" in window) {
+          try {
+            detector = detector || new BarcodeDetector({ formats: ["qr_code"] });
+            const r = await detector.detect(cv);
+            if (r && r[0] && r[0].rawValue) return r[0].rawValue;
+          } catch (e) {}
+        }
+        try {
+          const q = await carregarJsQR();
+          const img = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height);
+          const r = q(img.data, cv.width, cv.height, { inversionAttempts: "attemptBoth" });
+          if (r && r.data) return r.data;
+        } catch (e) {}
+        return null;
+      }
+
+      async function iniciarCamera() {
+        pararCamera();
+        const v = $("scan-video");
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return statusScan("Este navegador não abre a câmera aqui. Use “Escolher foto da nota” ou digite o link.", true);
+        }
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        } catch (e) {
+          return statusScan("Não consegui abrir a câmera. Libere a permissão ou use “Escolher foto da nota”.", true);
+        }
+        if (!$("dlg-scan").open) { pararCamera(); return; }
+        v.srcObject = stream; v.muted = true; v.setAttribute("playsinline", "");
+        try { await v.play(); } catch (e) {}
+        statusScan("Procurando o QR Code…");
+        loopAtivo = true;
+        const cv = document.createElement("canvas");
+        const ler = async () => {
+          if (!loopAtivo) return;
+          if (!lendo && v.videoWidth) {
+            const esc = Math.min(1, 1024 / v.videoWidth);
+            cv.width = Math.round(v.videoWidth * esc); cv.height = Math.round(v.videoHeight * esc);
+            cv.getContext("2d", { willReadFrequently: true }).drawImage(v, 0, 0, cv.width, cv.height);
+            const txt = await decodificar(cv);
+            if (txt && loopAtivo && Date.now() - ultimoErroEm > 2500) {
+              if (await tratarLeitura(txt)) return;
+              ultimoErroEm = Date.now();
+            }
+          }
+          if (loopAtivo) setTimeout(ler, 180);
+        };
+        ler();
+      }
+
+      async function lerFoto(arquivo) {
+        if (!arquivo) return;
+        statusScan("Procurando o QR Code na foto…");
+        const url = URL.createObjectURL(arquivo);
+        try {
+          const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+          const cv = document.createElement("canvas");
+          let txt = null;
+          for (const max of [1600, 1000, 2400]) {
+            const esc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+            cv.width = Math.round(img.naturalWidth * esc); cv.height = Math.round(img.naturalHeight * esc);
+            cv.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0, cv.width, cv.height);
+            txt = await decodificar(cv);
+            if (txt) break;
+          }
+          if (!txt) return statusScan("Não achei um QR Code nessa foto. Tente de novo com o QR Code bem nítido e de perto.", true);
+          await tratarLeitura(txt);
+        } catch (e) {
+          statusScan("Não consegui abrir essa imagem. Tente outra foto.", true);
+        } finally { URL.revokeObjectURL(url); }
+      }
+
+      // Devolve true quando a leitura foi aceita (e a câmera pode parar)
+      async function tratarLeitura(texto) {
+        const info = interpretarQr(texto);
+        if (!info) { statusScan("Esse QR Code não é de uma nota fiscal. Aponte para o QR Code do cupom (NFC-e).", true); return false; }
+        if (info.chave.slice(20, 22) !== "65") { statusScan("Essa nota não é de consumidor (NFC-e). Por enquanto só leio as notas de compra de loja.", true); return false; }
+        if (lendo) return false;
+        lendo = true; pararCamera();
+        statusScan("Lendo a nota…");
+        $("scan-ler").disabled = true; $("scan-foto").disabled = true;
+        let dados = null;
+        if (info.url) {
+          try {
+            const { data, error } = await db.functions.invoke("ler-nfce", { body: { url: info.url } });
+            if (!error && data && data.ok && data.itens && data.itens.length) dados = data;
+          } catch (e) {}
+        }
+        lendo = false;
+        $("scan-ler").disabled = false; $("scan-foto").disabled = false;
+        $("dlg-scan").close();
+        abrirRevisao(info.chave, dados);
+        return true;
+      }
+
+      $("btn-scan-nota").addEventListener("click", () => {
+        $("scan-texto").value = "";
+        $("scan-manual").open = false;
+        statusScan("Abrindo a câmera…");
+        $("dlg-scan").showModal();
+        iniciarCamera();
+      });
+      $("scan-fechar").addEventListener("click", () => $("dlg-scan").close());
+      $("dlg-scan").addEventListener("close", pararCamera);
+      $("scan-foto").addEventListener("click", () => $("scan-arquivo").click());
+      $("scan-arquivo").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; lerFoto(f); });
+      $("scan-ler").addEventListener("click", () => {
+        const t = $("scan-texto").value.trim();
+        if (!t) return statusScan("Cole o link do QR Code ou os 44 números da chave de acesso.", true);
+        tratarLeitura(t);
+      });
+
+      // ---------- revisão dos itens ----------
+      let nota = null;
+      const nomesCategorias = () => estado.categorias.map((c) => c.nome);
+
+      function abrirRevisao(chave, dados) {
+        const extra = dadosDaChave(chave);
+        const nomes = nomesCategorias();
+        const loja = dados ? (dados.loja || "") : "";
+        nota = {
+          chave, lido: !!dados,
+          total: dados ? (dados.total ?? dados.pagar) : null,
+          desconto: dados ? dados.desconto : null,
+          itens: dados
+            ? dados.itens.map((i) => {
+                const qtd = i.qtd && i.qtd !== 1 ? ` (${String(i.qtd).replace(".", ",")} ${i.un || "un"})` : "";
+                const nome = (i.nome || "Item").slice(0, 120 - qtd.length) + qtd;
+                return { nome, valor: i.valor, categoria: sugerirCategoria(i.nome, loja, nomes, estado.compras), incluir: true };
+              })
+            : [{ nome: "Compra na nota fiscal", valor: null, categoria: sugerirCategoria("", "", nomes, estado.compras), incluir: true }],
+        };
+        $("nf-loja").value = dados ? loja : "";
+        if (!dados) $("nf-loja").placeholder = "CNPJ " + extra.cnpj;
+        $("nf-data").value = (dados && dados.data) || extra.data || hojeISO();
+        const aviso = $("nf-aviso");
+        aviso.classList.toggle("alerta", !dados);
+        aviso.textContent = dados
+          ? "Confira os itens. Cada um já foi colocado em uma das suas categorias: mude o que estiver errado."
+          : "Reconheci a nota, mas não consegui ler os itens agora. Preencha o valor e a categoria abaixo.";
+        renderItens();
+        if (!$("dlg-nf-rev").open) $("dlg-nf-rev").showModal();
+      }
+
+      function renderItens() {
+        const box = $("nf-itens");
+        box.replaceChildren();
+        const nomes = nomesCategorias();
+        nota.itens.forEach((it) => {
+          const chk = el("input", { type: "checkbox", class: "nf-chk", "aria-label": "Incluir" });
+          chk.checked = it.incluir;
+          const nome = el("input", { class: "nf-nome", maxlength: "120", placeholder: "Descrição" });
+          nome.value = it.nome;
+          const val = el("input", { class: "nf-valor", type: "number", step: "0.01", min: "0", inputmode: "decimal", placeholder: "0,00" });
+          val.value = it.valor == null ? "" : paraTela(it.valor);
+          const ponto = el("span", { class: "nf-ponto-cat" });
+          const sel = el("select", { class: "nf-cat" });
+          (nomes.length ? nomes : [""]).forEach((n) => sel.append(el("option", { value: n, text: n || "Sem categoria" })));
+          sel.value = it.categoria;
+          ponto.style.background = corCategoria(it.categoria);
+          const linha = el("div", { class: "nf-item" }, el("div", { class: "nf-l1" }, chk, nome), el("div", { class: "nf-l2" }, val, ponto, sel));
+          const sincLinha = () => linha.classList.toggle("fora", !it.incluir);
+          chk.addEventListener("change", () => { it.incluir = chk.checked; sincLinha(); atualizarTotais(); });
+          nome.addEventListener("input", () => { it.nome = nome.value; nome.classList.remove("erro"); });
+          val.addEventListener("input", () => { it.valor = val.value === "" ? null : deTela(val.value); val.classList.remove("erro"); atualizarTotais(); });
+          sel.addEventListener("change", () => { it.categoria = sel.value; ponto.style.background = corCategoria(sel.value); });
+          sincLinha();
+          box.append(linha);
+        });
+        atualizarTotais();
+      }
+
+      function atualizarTotais() {
+        const inc = nota.itens.filter((i) => i.incluir);
+        const soma = inc.reduce((s, i) => s + (Number(i.valor) || 0), 0);
+        const t = $("nf-totais");
+        t.replaceChildren(el("div", { class: "nf-tot" }, el("span", { text: "Soma dos itens" }), el("strong", { text: dinheiro.format(soma) })));
+        if (nota.total) {
+          t.append(el("div", { class: "nf-tot" }, el("span", { text: "Total da nota" }), el("strong", { text: dinheiro.format(nota.total) })));
+        }
+        if (nota.desconto > 0) {
+          t.append(el("div", { class: "nf-nota-peq", text: `A nota teve ${dinheiro.format(nota.desconto)} de desconto, que não aparece nos itens.` }));
+        }
+        const todos = inc.length === nota.itens.length;
+        const ref = nota.total != null ? nota.total + (nota.desconto > 0 ? nota.desconto : 0) : null;
+        if (nota.lido && todos && ref != null && Math.abs(soma - ref) > 0.05 && Math.abs(soma - nota.total) > 0.05) {
+          t.append(el("div", { class: "nf-nota-peq alerta", text: "A soma dos itens é diferente do total da nota. Vale conferir os valores." }));
+        }
+        const b = $("nf-salvar");
+        b.textContent = `Salvar ${inc.length} gasto(s)`;
+        b.disabled = inc.length === 0;
+      }
+
+      $("nf-add").addEventListener("click", () => {
+        nota.itens.push({ nome: "", valor: null, categoria: sugerirCategoria("", "", nomesCategorias(), estado.compras), incluir: true });
+        renderItens();
+        const nomes = $("nf-itens").querySelectorAll(".nf-nome");
+        nomes[nomes.length - 1].focus();
+      });
+      $("nf-cancelar").addEventListener("click", () => $("dlg-nf-rev").close());
+
+      function aviso(t) {
+        const d = el("div", { class: "nf-toast", role: "status", text: t });
+        document.body.append(d);
+        setTimeout(() => d.remove(), 7000);
+      }
+
+      $("nf-salvar").addEventListener("click", async () => {
+        const inc = nota.itens.filter((i) => i.incluir);
+        const linhas = $("nf-itens").querySelectorAll(".nf-item");
+        let faltou = false;
+        nota.itens.forEach((it, idx) => {
+          if (!it.incluir) return;
+          const nomeEl = linhas[idx].querySelector(".nf-nome"), valEl = linhas[idx].querySelector(".nf-valor");
+          if (!it.nome.trim()) { nomeEl.classList.add("erro"); faltou = true; }
+          if (!(Number(it.valor) > 0)) { valEl.classList.add("erro"); faltou = true; }
+        });
+        if (faltou) return alert("Preencha a descrição e o valor de todos os itens marcados.");
+        const data = $("nf-data").value;
+        if (!data) return alert("Informe a data da compra.");
+        if (estado.compras.some((c) => c.observacao && c.observacao.includes(nota.chave)) &&
+            !confirm("Essa nota já foi lançada antes. Lançar de novo mesmo assim?")) return;
+
+        const botao = $("nf-salvar");
+        botao.disabled = true; botao.textContent = "Salvando...";
+        const loja = $("nf-loja").value.trim() || null;
+        const linhasDb = inc.map((i) => ({
+          produto: i.nome.trim().slice(0, 120),
+          valor: Math.round(Number(i.valor) * 100) / 100,
+          data_compra: data,
+          categoria: i.categoria || null,
+          loja,
+          meses: null,
+          observacao: "NFC-e " + nota.chave,
+        }));
+        const { error } = await db.from("compras").insert(linhasDb);
+        if (error) { atualizarTotais(); return alert("Erro ao salvar: " + error.message); }
+
+        const [ano, mes] = data.split("-");
+        estado.mes = { ano: Number(ano), mes: Number(mes) - 1 };
+        $("dlg-nf-rev").close();
+        if ($("dlg-gasto").open) $("dlg-gasto").close();
+        await carregarCompras();
+        renderTudo();
+        aviso(`✓ ${linhasDb.length} gasto(s) lançado(s) da nota. Toque em “Editar” em qualquer um para corrigir.`);
       });
     })();
   </script>
