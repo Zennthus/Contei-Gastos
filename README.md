@@ -7,6 +7,7 @@ Feito em HTML, CSS e JavaScript puros, com banco de dados e login no Supabase.
 - Moedas (escolha independente do idioma, com conversão pela cotação do dia; tudo é guardado em reais): real, dólar, euro, libra, pesos, yuan, iene, rupia, taka, rublo, dirham, riyal, libra egípcia e outras
 - Versão atual: v26
 - Nota fiscal por QR Code (NFC-e): escaneia, lê os itens e lança cada um numa categoria, com revisão antes de salvar. Precisa da função `ler-nfce` (veja abaixo).
+- As notas já lançadas ficam na tabela `notas_fiscais` (SQL em `supabase/migrations/v26_notas_fiscais.sql`), para avisar se a mesma nota for escaneada duas vezes.
 - Os dados de cada pessoa ficam no Supabase, protegidos por login (RLS). Este repositório só tem o código do site.
 
 Criado por Nathan S. Gusso.

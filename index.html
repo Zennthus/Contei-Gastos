@@ -3323,11 +3323,11 @@
         ["Eletrônicos", RE("carregador|cabo usb|cabo hdmi|cabo lightning|fone|pilha|bateria|mouse|teclado|pen drive|cartao de memoria|celular|smartphone|tablet|notebook|monitor|adaptador|roteador|hdmi|usb|power bank|caixa de som")],
         ["Roupas", RE("camiseta|camisa|calca|bermuda|meia|cueca|calcinha|sutia|tenis|sandalia|chinelo|sapato|vestido|saia|jaqueta|moletom|bone|blusa|pijama")],
         ["Educação", RE("caderno|caneta|lapis|borracha|apontador|livro|apostila|mochila escolar|papel sulfite|sulfite|cola bastao|estojo|regua|curso|mensalidade escolar")],
-        ["Casa", RE("lampada|vassoura|rodo|balde|panela|frigideira|copo|prato|talher|tomada|extensao|fita isolante|parafuso|prego|tinta|pincel|cola|fechadura|cadeado|toalha de banho|lencol|travesseiro|tapete|cortina|organizador|pote|garrafa termica|ferramenta")],
+        ["Casa", RE("lampada|vassoura|rodo|balde|panela|frigideira|copo|prato|talher|tomada|extensao|fita isolante|parafuso|prego|tinta|pincel|cola branca|cola de madeira|cola instantanea|fechadura|cadeado|toalha de banho|lencol|travesseiro|tapete|cortina|organizador|pote|garrafa termica|ferramenta")],
         ["Lazer", RE("ingresso|cinema|jogo|brinquedo|boneca|bola|baralho|cerveja|vinho|vodka|whisky|cachaca|espumante|chopp|cigarro|narguile")],
       ];
       const REGRA_PRONTA = ["Alimentação", RE("lanche|hamburguer|burger|pizza|marmita|refeicao|prato feito|salgado|pastel|coxinha|esfiha|sorvete|acai|milkshake|sanduiche|cafe expresso|cappuccino|combo|porcao|buffet|quentinha")];
-      const REGRA_MERCADO = ["Mercado", RE("arroz|feijao|leite|acucar|cafe|farinha|oleo|sal|macarrao|molho|extrato|biscoito|bolacha|pao|queijo|presunto|mortadela|carne|frango|linguica|salsicha|ovo|manteiga|margarina|iogurte|fruta|banana|maca|laranja|tomate|cebola|batata|alface|cenoura|detergente|sabao|amaciante|desinfetante|agua sanitaria|papel higienico|papel toalha|shampoo|condicionador|sabonete|desodorante|creme dental|pasta de dente|escova de dente|esponja|saco de lixo|refrigerante|suco|agua mineral|agua|chocolate|bala|chiclete|achocolatado|cereal|aveia|milho|ervilha|atum|sardinha|maionese|ketchup|mostarda|tempero|vinagre|gelatina|fermento|trigo|fuba|absorvente|fralda|fio dental|cotonete|algodao")];
+      const REGRA_MERCADO = ["Mercado", RE("arroz|feijao|leite|acucar|cafe|farinha|oleo|sal|macarrao|molho|extrato|biscoito|bolacha|pao|queijo|presunto|mortadela|carne|frango|linguica|salsicha|ovo|manteiga|margarina|iogurte|fruta|banana|maca|laranja|tomate|cebola|batata|alface|cenoura|detergente|sabao|amaciante|desinfetante|agua sanitaria|papel higienico|papel toalha|shampoo|condicionador|sabonete|desodorante|creme dental|pasta de dente|escova de dente|esponja|saco de lixo|refrigerante|coca cola|guarana|fanta|sprite|pepsi|suco|agua mineral|agua|chocolate|bala|chiclete|achocolatado|cereal|aveia|milho|ervilha|atum|sardinha|maionese|ketchup|mostarda|tempero|vinagre|gelatina|fermento|trigo|fuba|absorvente|fralda|fio dental|cotonete|algodao")];
       const REGRAS_LOJA = [
         ["Mercado", /mercado|supermercado|atacad|assai|carrefour|condor|muffato|angeloni|festval|giassi|bistek|hortifruti|sacolao|acougue|emporio|makro|\bbig\b|\bextra\b/],
         ["Saúde", /farmacia|drogaria|droga|panvel|pague menos|raia|drogasil|nissei|onofre/],
@@ -3441,12 +3441,14 @@
         if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
         const v = $("scan-video"); if (v) v.srcObject = null;
       }
+      let jsqrErroEm = 0;
       async function carregarJsQR() {
         if (window.jsQR) return window.jsQR;
+        if (Date.now() - jsqrErroEm < 15000) throw new Error("jsqr");
         await new Promise((ok, no) => {
           const s = document.createElement("script");
           s.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";
-          s.onload = ok; s.onerror = no; document.head.append(s);
+          s.onload = ok; s.onerror = () => { jsqrErroEm = Date.now(); s.remove(); no(new Error("jsqr")); }; document.head.append(s);
         });
         return window.jsQR;
       }
@@ -3533,17 +3535,19 @@
         lendo = true; pararCamera();
         statusScan("Lendo a nota…");
         $("scan-ler").disabled = true; $("scan-foto").disabled = true;
-        let dados = null;
-        if (info.url) {
+        let dados = null, motivo = "";
+        if (!info.url) motivo = "sem_link";
+        else {
           try {
             const { data, error } = await db.functions.invoke("ler-nfce", { body: { url: info.url } });
             if (!error && data && data.ok && data.itens && data.itens.length) dados = data;
-          } catch (e) {}
+            else motivo = error ? "funcao" : ((data && data.erro) || "layout");
+          } catch (e) { motivo = "rede"; }
         }
         lendo = false;
         $("scan-ler").disabled = false; $("scan-foto").disabled = false;
         $("dlg-scan").close();
-        abrirRevisao(info.chave, dados);
+        abrirRevisao(info.chave, dados, motivo);
         return true;
       }
 
@@ -3568,7 +3572,15 @@
       let nota = null;
       const nomesCategorias = () => estado.categorias.map((c) => c.nome);
 
-      function abrirRevisao(chave, dados) {
+      const MOTIVOS = {
+        sem_link: "Você informou só a chave: sem o link do QR Code não dá para buscar os itens.",
+        login: "Sua sessão expirou: saia e entre de novo.",
+        layout: "O site da SEFAZ do seu estado usa um formato que eu ainda não sei ler.",
+        rede: "Sem conexão com o servidor agora.",
+        funcao: "O servidor de leitura não respondeu agora.",
+      };
+      const motivoTexto = (m) => MOTIVOS[m] || (/^http_|AbortError|timeout/i.test(m || "") ? "O site da SEFAZ não respondeu agora. Tente de novo em instantes." : "");
+      function abrirRevisao(chave, dados, motivo) {
         const extra = dadosDaChave(chave);
         const nomes = nomesCategorias();
         const loja = dados ? (dados.loja || "") : "";
@@ -3591,7 +3603,7 @@
         aviso.classList.toggle("alerta", !dados);
         aviso.textContent = dados
           ? "Confira os itens. Cada um já foi colocado em uma das suas categorias: mude o que estiver errado."
-          : "Reconheci a nota, mas não consegui ler os itens agora. Preencha o valor e a categoria abaixo.";
+          : "Reconheci a nota, mas não consegui ler os itens. " + (motivoTexto(motivo) ? motivoTexto(motivo) + " " : "") + "Preencha o valor e a categoria abaixo.";
         renderItens();
         if (!$("dlg-nf-rev").open) $("dlg-nf-rev").showModal();
       }
@@ -3672,8 +3684,11 @@
         if (faltou) return alert("Preencha a descrição e o valor de todos os itens marcados.");
         const data = $("nf-data").value;
         if (!data) return alert("Informe a data da compra.");
-        if (estado.compras.some((c) => c.observacao && c.observacao.includes(nota.chave)) &&
-            !confirm("Essa nota já foi lançada antes. Lançar de novo mesmo assim?")) return;
+        let jaLancada = estado.compras.some((c) => c.observacao && c.observacao.includes(nota.chave));
+        if (!jaLancada) {
+          try { const { data: ja } = await db.from("notas_fiscais").select("id").eq("chave", nota.chave).maybeSingle(); if (ja) jaLancada = true; } catch (e) {}
+        }
+        if (jaLancada && !confirm("Essa nota já foi lançada antes. Lançar de novo mesmo assim?")) return;
 
         const botao = $("nf-salvar");
         botao.disabled = true; botao.textContent = "Salvando...";
@@ -3689,6 +3704,13 @@
         }));
         const { error } = await db.from("compras").insert(linhasDb);
         if (error) { atualizarTotais(); return alert("Erro ao salvar: " + error.message); }
+
+        try {
+          await db.from("notas_fiscais").upsert(
+            { user_id: estado.usuarioId, chave: nota.chave, loja, data_compra: data, total: Math.round(linhasDb.reduce((t, l) => t + l.valor, 0) * 100) / 100, itens: linhasDb.length },
+            { onConflict: "user_id,chave" }
+          );
+        } catch (e) {}
 
         const [ano, mes] = data.split("-");
         estado.mes = { ano: Number(ano), mes: Number(mes) - 1 };
